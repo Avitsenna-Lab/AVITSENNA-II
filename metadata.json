@@ -1,0 +1,6 @@
+{
+  "name": "AVITSENNA II",
+  "description": "Inson biologiyasi, anatomiyasi, kasalliklar va biologik bog'liqliklar daraxtini o'rganish uchun yagona ilmiy platforma.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

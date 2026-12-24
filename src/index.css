@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Core Stitch Brand & Semantic Accents */
+  --color-electric-blue: #2e86ff;
+  --color-cyan-accent: #00d4ff;
+  --color-glow-border: #1e4d8c;
+  --color-glow-border-active: #00d2fd;
+
+  --color-pathology: #c81e32;
+  --color-on-pathology: #ffffff;
+  --color-pathology-bright: #ff4d5e;
+
+  --color-normal: #15803d;
+  --color-on-normal: #ffffff;
+  --color-normal-bright: #22c55e;
+
+  --color-caution: #b45309;
+  --color-on-caution: #ffffff;
+  --color-caution-bright: #f59e0b;
+
+  /* Stitch Palette Tokens */
+  --color-dark-primary: #acc7ff;
+  --color-dark-primary-container: #468fff;
+  --color-dark-secondary: #a2e7ff;
+  --color-dark-error: #ffb4ab;
+  --color-dark-background: #0b1324;
+  --color-dark-surface-dim: #060e1f;
+  --color-dark-surface-container-lowest: #060e1f;
+  --color-dark-surface-container-low: #141b2d;
+  --color-dark-surface-container: #181f31;
+  --color-dark-surface-container-high: #222a3c;
+  --color-dark-surface-container-highest: #2d3547;
+  --color-dark-on-surface: #dbe2fa;
+  --color-dark-on-surface-variant: #c1c6d6;
+  --color-dark-outline: #8b91a0;
+
+  --color-light-primary: #0059b8;
+  --color-light-secondary: #00677e;
+  --color-light-background: #f5f7ff;
+  --color-light-surface-lowest: #ffffff;
+  --color-light-surface-low: #f0f3fc;
+  --color-light-surface: #e8edfa;
+  --color-light-surface-high: #dfe6f7;
+  --color-light-on-surface: #141b2d;
+  --color-light-on-surface-variant: #414754;
+  --color-light-border: #c1cbe3;
+
+  /* Theme-adaptive semantic colors */
+  --color-app-bg: var(--app-bg);
+  --color-app-surface-lowest: var(--app-surface-lowest);
+  --color-app-surface-low: var(--app-surface-low);
+  --color-app-surface: var(--app-surface);
+  --color-app-surface-high: var(--app-surface-high);
+  --color-app-text: var(--app-text);
+  --color-app-text-muted: var(--app-text-muted);
+  --color-app-border: var(--app-border);
+  --color-app-border-active: var(--app-border-active);
+  --color-app-primary-soft: var(--app-primary-soft);
+  --color-app-secondary-text: var(--app-secondary-text);
+
+  /* Font Families matching Stitch design */
+  --font-display: "Red Hat Text", system-ui, sans-serif;
+  --font-headline: "Red Hat Text", system-ui, sans-serif;
+  --font-label: "Red Hat Text", system-ui, sans-serif;
+  --font-body: "Radio Canada Big", system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, monospace;
+}
+
+:root {
+  --app-bg: #f4f7fc;
+  --app-surface-lowest: #ffffff;
+  --app-surface-low: #f8faff;
+  --app-surface: #edf2fb;
+  --app-surface-high: #e2eaf8;
+  --app-text: #141b2d;
+  --app-text-muted: #4a5468;
+  --app-border: #c6d3ea;
+  --app-border-active: #0077b6;
+  --app-primary-soft: #0059b8;
+  --app-secondary-text: #00677e;
+  color-scheme: light;
+}
+
+.dark {
+  --app-bg: #0b1324;
+  --app-surface-lowest: #060e1f;
+  --app-surface-low: #141b2d;
+  --app-surface: #181f31;
+  --app-surface-high: #222a3c;
+  --app-text: #dbe2fa;
+  --app-text-muted: #a6b2cc;
+  --app-border: #1e4d8c;
+  --app-border-active: #00d2fd;
+  --app-primary-soft: #acc7ff;
+  --app-secondary-text: #a2e7ff;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--font-body);
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #00d4ff;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom slim scrollbar matching clinical dark UI */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(30, 77, 140, 0.55);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 210, 253, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

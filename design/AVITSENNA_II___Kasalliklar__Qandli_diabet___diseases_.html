@@ -1,0 +1,453 @@
+<!DOCTYPE html><html lang="uz" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AVITSENNA II — Kasalliklar: Qandli diabet (/diseases)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c0f2b15a8a1db158===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-blue': '#2E86FF',
+        'cyan-accent': '#00D4FF',
+        'glow-border': '#1E4D8C',
+        'glow-border-active': '#00D2FD',
+        'pathology': '#C81E32',
+        'on-pathology': '#FFFFFF',
+        'pathology-bright': '#FF4D5E',
+        'normal': '#15803D',
+        'on-normal': '#FFFFFF',
+        'normal-bright': '#22C55E',
+        'caution': '#B45309',
+        'on-caution': '#FFFFFF',
+        'caution-bright': '#F59E0B',
+        'light-primary': '#0059B8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0071E7',
+        'light-on-primary-container': '#FEFCFF',
+        'light-secondary': '#00677E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#00D2FD',
+        'light-on-secondary-container': '#005669',
+        'light-tertiary': '#964400',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BC5700',
+        'light-on-tertiary-container': '#FFFBFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FF',
+        'light-on-background': '#141B2D',
+        'light-surface': '#FAF9FF',
+        'light-surface-dim': '#D2DAF2',
+        'light-surface-bright': '#FAF9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3FF',
+        'light-surface-container': '#E9EDFF',
+        'light-surface-container-high': '#E1E8FF',
+        'light-surface-container-highest': '#DBE2FA',
+        'light-on-surface': '#141B2D',
+        'light-surface-variant': '#DDE2F3',
+        'light-on-surface-variant': '#414754',
+        'light-outline': '#717785',
+        'light-outline-variant': '#C1C6D6',
+        'dark-primary': '#ACC7FF',
+        'dark-on-primary': '#002F67',
+        'dark-primary-container': '#468FFF',
+        'dark-on-primary-container': '#00204B',
+        'dark-secondary': '#A2E7FF',
+        'dark-on-secondary': '#003642',
+        'dark-secondary-container': '#00D2FD',
+        'dark-on-secondary-container': '#005669',
+        'dark-tertiary': '#FFB68C',
+        'dark-on-tertiary': '#532200',
+        'dark-tertiary-container': '#E66E0D',
+        'dark-on-tertiary-container': '#3C1700',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1324',
+        'dark-on-background': '#DBE2FA',
+        'dark-surface': '#0B1324',
+        'dark-surface-dim': '#060E1F',
+        'dark-surface-bright': '#31394C',
+        'dark-surface-container-lowest': '#060E1F',
+        'dark-surface-container-low': '#141B2D',
+        'dark-surface-container': '#181F31',
+        'dark-surface-container-high': '#222A3C',
+        'dark-surface-container-highest': '#2D3547',
+        'dark-on-surface': '#DBE2FA',
+        'dark-surface-variant': '#414754',
+        'dark-on-surface-variant': '#C1C6D6',
+        'dark-outline': '#8B91A0',
+        'dark-outline-variant': '#414754',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-dark-background">
+
+    <!-- GLOBAL TOP NAVIGATION SHELL (VERBATIM PARITY) -->
+    <header class="sticky top-0 z-30 h-16 bg-dark-surface-container-lowest/95 backdrop-blur-md border-b border-glow-border px-gutter-lg flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <div class="w-8 h-8 rounded bg-dark-surface-container border border-glow-border-active flex items-center justify-center text-cyan-accent">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">neurology</span>
+        </div>
+        <div>
+          <div class="font-headline text-title-md text-dark-on-surface tracking-tight" data-design-text-token="title-md">AVITSENNA II</div>
+          <div class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Inson biologiyasi — bitta tizimda.</div>
+        </div>
+      </div>
+
+      <nav aria-label="Asosiy bo&#39;limlar" class="flex items-center gap-gutter-xs">
+        <a href="#anatomy" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Anatomiya</span>
+        </a>
+        <a href="#diseases" aria-current="page" class="px-gutter-sm py-gutter-xs rounded bg-electric-blue text-dark-surface-dim transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Kasalliklar</span>
+        </a>
+        <a href="#biological-search" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Biologik qidiruv</span>
+        </a>
+        <a href="#simulation" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Simulyatsiya</span>
+        </a>
+        <a href="#analysis" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Tahlil</span>
+        </a>
+        <a href="#human-twin" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Inson Egizagi</span>
+        </a>
+        <a href="#education" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Ta&#39;lim</span>
+        </a>
+        <a href="#data" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Ma&#39;lumotlar</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <div class="relative hidden 2xl:block w-48">
+          <span class="material-symbols-outlined text-dark-on-surface-variant text-title-md absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+          <input type="search" aria-label="Umumiy qidiruv" placeholder="Kasallik, organ..." class="w-full pl-9 pr-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-low border border-glow-border text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-glow-border-active focus-visible:ring-2 focus-visible:ring-cyan-accent focus:outline-none">
+        </div>
+        <button type="button" aria-label="Tilni tanlash" class="px-gutter-sm py-gutter-xs rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface hover:border-glow-border-active">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">UZ</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mavzu sozlamalari" class="inline-flex items-center justify-center w-8 h-8 rounded bg-dark-surface-container-low border border-glow-border text-dark-secondary hover:border-glow-border-active">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Foydalanuvchi profili" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-dark-surface-container border border-glow-border-active text-dark-on-surface">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN 4-COLUMN BIOMEDICAL WORKSPACE -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[220px_360px_1fr_320px] gap-gutter-md p-gutter-lg">
+
+      <!-- LEFT SIDEBAR: DISEASE CATEGORIES -->
+      <aside class="rounded-md bg-dark-surface-container-low/90 border border-glow-border p-gutter-md flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-title-md text-dark-on-surface pb-gutter-xs border-b border-glow-border/60" data-design-text-token="title-md">Kasallik toifalari</h2>
+        <nav aria-label="Kasallik toifalari" class="flex flex-col gap-gutter-xs">
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Yuqumli kasalliklar</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Yurak-qon tomir</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Nafas olish tizimi</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Nevrologik kasalliklar</button>
+          <button type="button" aria-current="true" class="px-gutter-sm py-gutter-xs rounded text-left bg-dark-surface-container-high border border-glow-border-active font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Endokrin va metabolik</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Oshqozon-ichak</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Buyrak kasalliklari</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Gematologik</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Autoimmun</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded text-left font-body text-body-sm text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface" data-design-text-token="body-sm">Genetik va Onkologik</button>
+        </nav>
+
+        <div class="mt-auto pt-gutter-md border-t border-glow-border/60 flex flex-col gap-gutter-xs">
+          <div class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Ta&#39;sir ko&#39;rsatkichlari</div>
+          <div class="flex items-center gap-gutter-xs font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><span class="w-2.5 h-2.5 rounded-full bg-pathology-bright"></span>To&#39;g&#39;ridan-to&#39;g&#39;ri patologik</div>
+          <div class="flex items-center gap-gutter-xs font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><span class="w-2.5 h-2.5 rounded-full bg-caution-bright"></span>Bilvosita biologik</div>
+          <div class="flex items-center gap-gutter-xs font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><span class="w-2.5 h-2.5 rounded-full bg-electric-blue"></span>Ikkilamchi asorat</div>
+          <div class="flex items-center gap-gutter-xs font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><span class="w-2.5 h-2.5 rounded-full bg-dark-outline"></span>Noaniq bog&#39;liqlik</div>
+        </div>
+      </aside>
+
+      <!-- DISEASE DETAIL CARD (QANDLI DIABET) -->
+      <section class="rounded-md bg-dark-surface-container-low/90 border border-glow-border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Kasalliklar &gt; Qandli diabet (Diabetes mellitus)</div>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-12 h-12 rounded-md bg-dark-surface-container border border-pathology-bright/60 flex items-center justify-center text-pathology-bright shrink-0">
+            <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">water_drop</span>
+          </div>
+          <div>
+            <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Qandli diabet</h1>
+            <div class="flex items-center gap-gutter-sm mt-gutter-xs">
+              <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Diabetes mellitus</span>
+              <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-pathology text-on-pathology font-label">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Surunkali kasallik</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABS -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Kasallik bo&#39;limlari" class="flex items-center gap-gutter-xs p-gutter-xs rounded bg-dark-surface-container-lowest border border-glow-border">
+            <button role="tab" aria-selected="true" class="flex-1 py-gutter-xs px-gutter-sm rounded-sm bg-electric-blue text-dark-surface-dim font-label text-label-sm" data-design-text-token="label-sm">Umumiy</button>
+            <button role="tab" aria-selected="false" class="flex-1 py-gutter-xs px-gutter-sm rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Simptomlar</button>
+            <button role="tab" aria-selected="false" class="flex-1 py-gutter-xs px-gutter-sm rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Sabablari</button>
+            <button role="tab" aria-selected="false" class="flex-1 py-gutter-xs px-gutter-sm rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Davolash</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div>
+            <h3 class="font-headline text-label-lg text-caution-bright" data-design-text-token="label-lg">Ta&#39;rif:</h3>
+            <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Qandli diabet — organizmda qondagi glyukoza miqdorining oshib ketishi bilan kechadigan metabolik kasallikdir.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="font-headline text-label-lg text-caution-bright" data-design-text-token="label-lg">Tasnifi:</h3>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">1-toifa, 2-toifa, gestatsion diabet va boshqalar.</p>
+          </div>
+
+          <div class="grid grid-cols-[1fr_110px] gap-gutter-sm items-center p-gutter-sm rounded bg-dark-surface-container border border-glow-border/60">
+            <div>
+              <h3 class="font-headline text-label-lg text-pathology-bright mb-gutter-xs" data-design-text-token="label-lg">Asosiy simptomlar:</h3>
+              <ul class="font-body text-body-sm text-dark-on-surface-variant space-y-0.5">
+                <li data-design-text-token="body-sm">• Doimiy chanqoq</li>
+                <li data-design-text-token="body-sm">• Tez-tez siyish</li>
+                <li data-design-text-token="body-sm">• Vazn yo&#39;qotish</li>
+                <li data-design-text-token="body-sm">• Charchoq va holsizlik</li>
+                <li data-design-text-token="body-sm">• Ko&#39;rishning xiralashishi</li>
+              </ul>
+            </div>
+            <div class="flex flex-col items-center gap-gutter-xs">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDO73fM5hA1vuAHJYMzbwUH-mq-UrGqxsGCQa7AQsFNnDVMrXTfkh4FBXfQN2RohF3wqjmxos-c4lfKwyKG-xKEXCcPdN59QI2UbbdK00jBRqIrQNvR6Fhdp_OvuD-zr-mSndpJvU8odcMHq9FvmTixaz5U5DlUx_7JELKjrosJSS4YOop6EcAGN1UQgfDTRzJXVGdx3B5xt4ME5ZmEgB6dyrvm4BUsWt0Jev8sJKtgs2fQJS63EqU1Dg" alt="Qondagi glyukoza ko&#39;rsatkichi" class="w-24 h-24 object-cover rounded border border-pathology-bright/60" data-stitch-original-src="a18b26232de018a7===../../images/glucometer_macro.jpg">
+              <span class="font-mono text-mono-md text-pathology-bright tabular-nums" data-design-text-token="mono-md">16.7 mmol/L</span>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-headline text-label-lg text-normal-bright mb-gutter-xs" data-design-text-token="label-lg">Qaysi joylarga ta&#39;sir qiladi?</h3>
+            <div class="grid grid-cols-2 gap-gutter-xs font-body text-body-sm text-dark-on-surface">
+              <span data-design-text-token="body-sm">✓ Pankreas (beta-hujayralar)</span>
+              <span data-design-text-token="body-sm">✓ Qon tomirlar</span>
+              <span data-design-text-token="body-sm">✓ Buyraklar</span>
+              <span data-design-text-token="body-sm">✓ Ko&#39;zlar va Nerv tizimi</span>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-headline text-label-lg text-pathology-bright" data-design-text-token="label-lg">Asoratlari:</h3>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Retinopatiya, nefropatiya, neyropatiya, yurak-qon tomir kasalliklari.</p>
+          </div>
+
+          <div class="pt-gutter-xs border-t border-glow-border/60 flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Manbalar: WHO, StatPearls, Nature</span>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded bg-electric-blue text-dark-surface-dim hover:bg-dark-primary-container transition-colors duration-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">To&#39;liq ma&#39;lumot →</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER: ORGAN IMPACT VISUALIZATION + AFFECTED REGIONS -->
+      <main class="rounded-md bg-dark-surface-container-lowest border border-glow-border p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <div class="grid grid-cols-1 xl:grid-cols-[1fr_240px] gap-gutter-md items-center">
+          <div class="flex flex-col items-center">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDL2CynLrKGo82c5nhJSWAArcoUuy0rJN8yAs-qffO4AIGQx_MmNcFHt9oUxOmEG049Pnn64UqGQrzdDkCYQ1cmGYws1ROH29J2bD-gAn9Ecm_SKckEje0nNr0gKNKawtZLkc-cBB37Q2PDzfQY4QruY2pIcidxzjupzUAp6EKQt5jwI2C78OUC-fVLiBgc6YDSIcQu7t1HS1RKN1_kqnoI8ZPUAb7nijVD4nUtzllAFX0xjKMmrvfO0rGf" alt="Qandli diabetning a&#39;zolarga ta&#39;siri modeli" class="max-h-[450px] w-auto object-contain rounded" data-stitch-original-src="16bac533c2b9821a===../../images/anatomy_full_body.jpg">
+          </div>
+
+          <!-- TA'SIRLANGAN HUDUDLAR CALLOUT -->
+          <div class="rounded-md bg-dark-surface-container-low/95 border border-glow-border-active p-gutter-md flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">Ta&#39;sirlangan hududlar</h2>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBPkkCR_FZzXHROe6tQ7zcn1w0VXPMMVzofn_0xhgfEN3pCT8z37VP3pbDrQnwH_fjNst_uP290VRe75DQtE8qwao94om8elOr18eRJj6t_aUPu8srcPkn_yMVY-RSAbilqzbXAWhIaEhv18NcCJ8j3ZhmEodUh1VjVuYY7KubrCIK5klux9xkH2o6ILbSXJbK6H02HGpUvVCC0cNmdxit659Xy9_HvDPCwaZUt4r2zEH9bhHXJ_A0nzQ" alt="Pankreas patologik ta&#39;siri" class="w-full h-28 object-cover rounded border border-pathology-bright/60" data-stitch-original-src="ce8c5a1045abfb3e===../../images/pancreas_callout.jpg">
+            <div>
+              <div class="flex items-center gap-gutter-xs text-pathology-bright font-headline text-title-md" data-design-text-token="title-md">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">warning</span>
+                <span>Pankreas</span>
+              </div>
+              <p class="font-body text-body-sm text-dark-on-surface-variant mt-gutter-xs" data-design-text-token="body-sm">
+                Insulin ishlab chiqarilishi pasayadi, natijada qonda glyukoza miqdori oshadi.
+              </p>
+            </div>
+            <div>
+              <div class="flex items-center justify-between font-label text-label-sm mb-gutter-xs">
+                <span class="text-dark-on-surface-variant" data-design-text-token="label-sm">Ta&#39;sir darajasi</span>
+                <span class="font-mono text-pathology-bright tabular-nums" data-design-text-token="label-sm">95%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-dark-surface-container overflow-hidden">
+                <div class="h-full w-11/12 bg-pathology-bright rounded-full"></div>
+              </div>
+            </div>
+            <div class="pt-gutter-xs border-t border-glow-border/60 flex flex-col gap-gutter-xs">
+              <div class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Boshqa organlarga ta&#39;siri:</div>
+              <div class="flex items-center justify-between font-body text-body-sm text-dark-on-surface"><span data-design-text-token="body-sm">Buyraklar</span><span class="text-pathology-bright">↑</span></div>
+              <div class="flex items-center justify-between font-body text-body-sm text-dark-on-surface"><span data-design-text-token="body-sm">Ko&#39;zlar</span><span class="text-pathology-bright">↑</span></div>
+              <div class="flex items-center justify-between font-body text-body-sm text-dark-on-surface"><span data-design-text-token="body-sm">Qon tomirlar</span><span class="text-caution-bright">↑</span></div>
+              <div class="flex items-center justify-between font-body text-body-sm text-dark-on-surface"><span data-design-text-token="body-sm">Yurak va Nerv</span><span class="text-caution-bright">↑</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DIAGNOSTIKA VA TAHLIL BOTTOM BAR -->
+        <div class="pt-gutter-sm border-t border-glow-border/60 flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-headline text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Diagnostika va tahlil</span>
+            <span class="font-body text-body-sm text-dark-secondary" data-design-text-token="body-sm">HbA1c, OGTT, Lipid profili</span>
+          </div>
+          <div class="grid grid-cols-5 gap-gutter-sm">
+            <button type="button" class="p-gutter-sm rounded bg-dark-surface-container-low border border-glow-border hover:border-glow-border-active flex flex-col items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-dark-secondary text-headline-md" aria-hidden="true">bloodtype</span>
+              <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Qon tahlili</span>
+            </button>
+            <button type="button" class="p-gutter-sm rounded bg-dark-surface-container-low border border-glow-border hover:border-glow-border-active flex flex-col items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-dark-secondary text-headline-md" aria-hidden="true">science</span>
+              <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Siydik tahlili</span>
+            </button>
+            <button type="button" class="p-gutter-sm rounded bg-dark-surface-container-low border border-glow-border hover:border-glow-border-active flex flex-col items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-dark-secondary text-headline-md" aria-hidden="true">monitoring</span>
+              <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">GTT testi</span>
+            </button>
+            <button type="button" class="p-gutter-sm rounded bg-dark-surface-container-low border border-glow-border hover:border-glow-border-active flex flex-col items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-dark-secondary text-headline-md" aria-hidden="true" data-original-icon="ultrasound">circle</span>
+              <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Ultratovush</span>
+            </button>
+            <button type="button" class="p-gutter-sm rounded bg-dark-surface-container-low border border-glow-border hover:border-glow-border-active flex flex-col items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-dark-secondary text-headline-md" aria-hidden="true">radiology</span>
+              <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">KT / MRT</span>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT SIDEBAR: CELLULAR, MOLECULAR, SIMULATION, TREATMENT -->
+      <aside class="flex flex-col gap-gutter-md">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low/90 border border-glow-border p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-center justify-between">
+            <h3 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">Hujayra darajasida</h3>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-caution text-on-caution font-label text-label-sm" data-design-text-token="label-sm">Insulin</span>
+          </header>
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAfdu5pNZW2efGbk5F29n9CX3_U-3bG_oiDWX8p_uHX8UfbiuqUcQLrojqf_XmGx_Xvt-IyYQPHWkp8yPqMLimrpREx53iDKzhfkiNrbVJzfG3IP0YJe1mefmn8SVP0fxtZOV0H7ZF7e9bNIicz79X0zsJI3wSvoIXAp-S_z187SbmoVZVg2yG9H_Mr5aaEunkPIZjtCz3xSlIR7sBBF8ycL07BnrevRC1Bl73Z7jEB3FaGidwYzkbtDok" alt="Beta-hujayralar va insulin retseptorlari" class="w-full h-24 object-cover rounded border border-glow-border/60" data-stitch-original-src="5eb0f9335c76d28b===../../images/cellular_insulin.jpg">
+          <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+            Insulin yetishmovchiligi tufayli hujayralar glyukozani qabul qila olmaydi, qonda qand miqdori ortadi.
+          </p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-dark-surface-container-low/90 border border-glow-border p-gutter-md flex flex-col gap-gutter-sm">
+          <header>
+            <h3 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">Molekulyar daraja</h3>
+          </header>
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBPg2otSbdxs681lMCYV0k61ATY9503oygw8iJjWHvs6Zwlr_TxyDJYYRiCMAxANaHNaVJfQGHJgyhumXGULSd9XHWPNrZu7BygIJQA3QL1BtYFL0Yrn9ZeKghoQhF3AZNpN4R3rNfyWKZmrsHmBWzvREYDuyEJvczfK556d4unaGxm6rIzNyVBNpm6lyXFFMDY1vx9S6raBszWZEVfvDraLqorY2WCUg2JjobCnV9CQzlqAW67IA" alt="Genetik va molekulyar mexanizmlar" class="w-full h-24 object-cover rounded border border-glow-border/60" data-stitch-original-src="c23009a0d55b7cec===../../images/molecular_dna.jpg">
+          <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+            Genetik va molekulyar o&#39;zgarishlar (TCF7L2, HLA) kasallik rivojlanishiga sabab bo&#39;lishi mumkin.
+          </p>
+        </article>
+
+        <article class="rounded-md bg-dark-surface-container-low/90 border border-glow-border p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">Simulyatsiya</h3>
+            <span class="font-mono text-label-sm text-dark-secondary" data-design-text-token="label-sm">0h – 4h</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-electric-blue text-dark-surface-dim font-label text-label-sm" data-design-text-token="label-sm">Qisqa muddat</span>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">O&#39;rta</span>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Uzoq</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-dark-surface-container-lowest border border-glow-border/60 flex items-center justify-between font-mono text-label-sm">
+            <span class="text-pathology-bright tabular-nums" data-design-text-token="label-sm">● Qand: 16.7</span>
+            <span class="text-dark-secondary tabular-nums" data-design-text-token="label-sm">● Insulin: 4.2</span>
+          </div>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full py-gutter-xs px-gutter-md rounded bg-electric-blue text-dark-surface-dim font-label hover:bg-dark-primary-container transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Simulyatsiyani boshlash ▶</span>
+          </button>
+        </article>
+
+        <div class="grid grid-cols-2 gap-gutter-sm mt-auto">
+          <div class="rounded-md bg-dark-surface-container-low border border-normal-bright/60 p-gutter-sm flex flex-col justify-between gap-gutter-xs">
+            <div class="font-headline text-label-lg text-normal-bright" data-design-text-token="label-lg">Davolash usullari</div>
+            <button type="button" class="w-full py-gutter-xs px-gutter-sm rounded bg-normal text-on-normal font-label text-label-sm" data-design-text-token="label-sm">Davolash rejasi</button>
+          </div>
+          <div class="rounded-md bg-dark-surface-container-low border border-glow-border p-gutter-sm flex flex-col justify-between gap-gutter-xs">
+            <div class="font-headline text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Tizim yangilanishi</div>
+            <div class="font-mono text-body-sm text-normal-bright tabular-nums" data-design-text-token="body-sm">✓ 12.2026 WHO</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+  </div>
+
+
+</body></html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html><html lang="uz" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AVITSENNA II — Anatomiya (/anatomy)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c0f2b15a8a1db158===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-blue': '#2E86FF',
+        'cyan-accent': '#00D4FF',
+        'glow-border': '#1E4D8C',
+        'glow-border-active': '#00D2FD',
+        'pathology': '#C81E32',
+        'on-pathology': '#FFFFFF',
+        'pathology-bright': '#FF4D5E',
+        'normal': '#15803D',
+        'on-normal': '#FFFFFF',
+        'normal-bright': '#22C55E',
+        'caution': '#B45309',
+        'on-caution': '#FFFFFF',
+        'caution-bright': '#F59E0B',
+        'light-primary': '#0059B8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0071E7',
+        'light-on-primary-container': '#FEFCFF',
+        'light-secondary': '#00677E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#00D2FD',
+        'light-on-secondary-container': '#005669',
+        'light-tertiary': '#964400',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BC5700',
+        'light-on-tertiary-container': '#FFFBFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FF',
+        'light-on-background': '#141B2D',
+        'light-surface': '#FAF9FF',
+        'light-surface-dim': '#D2DAF2',
+        'light-surface-bright': '#FAF9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3FF',
+        'light-surface-container': '#E9EDFF',
+        'light-surface-container-high': '#E1E8FF',
+        'light-surface-container-highest': '#DBE2FA',
+        'light-on-surface': '#141B2D',
+        'light-surface-variant': '#DDE2F3',
+        'light-on-surface-variant': '#414754',
+        'light-outline': '#717785',
+        'light-outline-variant': '#C1C6D6',
+        'dark-primary': '#ACC7FF',
+        'dark-on-primary': '#002F67',
+        'dark-primary-container': '#468FFF',
+        'dark-on-primary-container': '#00204B',
+        'dark-secondary': '#A2E7FF',
+        'dark-on-secondary': '#003642',
+        'dark-secondary-container': '#00D2FD',
+        'dark-on-secondary-container': '#005669',
+        'dark-tertiary': '#FFB68C',
+        'dark-on-tertiary': '#532200',
+        'dark-tertiary-container': '#E66E0D',
+        'dark-on-tertiary-container': '#3C1700',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1324',
+        'dark-on-background': '#DBE2FA',
+        'dark-surface': '#0B1324',
+        'dark-surface-dim': '#060E1F',
+        'dark-surface-bright': '#31394C',
+        'dark-surface-container-lowest': '#060E1F',
+        'dark-surface-container-low': '#141B2D',
+        'dark-surface-container': '#181F31',
+        'dark-surface-container-high': '#222A3C',
+        'dark-surface-container-highest': '#2D3547',
+        'dark-on-surface': '#DBE2FA',
+        'dark-surface-variant': '#414754',
+        'dark-on-surface-variant': '#C1C6D6',
+        'dark-outline': '#8B91A0',
+        'dark-outline-variant': '#414754',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-dark-background">
+
+    <!-- GLOBAL TOP NAVIGATION SHELL -->
+    <header class="sticky top-0 z-30 h-16 bg-dark-surface-container-lowest/95 backdrop-blur-md border-b border-glow-border px-gutter-lg flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <div class="w-8 h-8 rounded bg-dark-surface-container border border-glow-border-active flex items-center justify-center text-cyan-accent">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">neurology</span>
+        </div>
+        <div>
+          <div class="font-headline text-title-md text-dark-on-surface tracking-tight" data-design-text-token="title-md">AVITSENNA II</div>
+          <div class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Inson biologiyasi — bitta tizimda.</div>
+        </div>
+      </div>
+
+      <nav aria-label="Asosiy bo&#39;limlar" class="flex items-center gap-gutter-xs">
+        <a href="#anatomy" aria-current="page" class="px-gutter-sm py-gutter-xs rounded bg-electric-blue text-dark-surface-dim transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Anatomiya</span>
+        </a>
+        <a href="#diseases" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Kasalliklar</span>
+        </a>
+        <a href="#biological-search" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Biologik qidiruv</span>
+        </a>
+        <a href="#simulation" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Simulyatsiya</span>
+        </a>
+        <a href="#analysis" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Tahlil</span>
+        </a>
+        <a href="#human-twin" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Inson Egizagi</span>
+        </a>
+        <a href="#education" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Ta&#39;lim</span>
+        </a>
+        <a href="#data" class="px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Ma&#39;lumotlar</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <div class="relative hidden 2xl:block w-48">
+          <span class="material-symbols-outlined text-dark-on-surface-variant text-title-md absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+          <input type="search" aria-label="Umumiy qidiruv" placeholder="Organ, kasallik..." class="w-full pl-9 pr-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-low border border-glow-border text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-glow-border-active focus-visible:ring-2 focus-visible:ring-cyan-accent focus:outline-none">
+        </div>
+        <button type="button" aria-label="Tilni tanlash" class="px-gutter-sm py-gutter-xs rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface hover:border-glow-border-active">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">UZ</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mavzu sozlamalari" class="inline-flex items-center justify-center w-8 h-8 rounded bg-dark-surface-container-low border border-glow-border text-dark-secondary hover:border-glow-border-active">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Foydalanuvchi profili" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-dark-surface-container border border-glow-border-active text-dark-on-surface">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE GRID -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[240px_1fr_360px] gap-gutter-lg p-gutter-lg">
+
+      <!-- LEFT SIDEBAR: 11 ORGAN SYSTEMS -->
+      <aside class="rounded-md bg-dark-surface-container-low/90 border border-glow-border p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between pb-gutter-sm border-b border-glow-border/60">
+          <h2 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">Organ tizimlari</h2>
+          <span class="font-mono text-label-sm text-dark-secondary tabular-nums" data-design-text-token="label-sm">11 tizim</span>
+        </div>
+
+        <nav aria-label="Organ tizimlari" class="flex flex-col gap-gutter-xs">
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-caution-bright text-title-md" aria-hidden="true">neurology</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Nerv tizimi</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-pathology-bright text-title-md" aria-hidden="true">cardiology</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Qon aylanish tizimi</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-dark-secondary text-title-md" aria-hidden="true">pulmonology</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Nafas olish tizimi</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-caution-bright text-title-md" aria-hidden="true">gastroenterology</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Hazm tizimi</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-dark-primary text-title-md" aria-hidden="true">nephrology</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Siydik-ajratish tizimi</span>
+          </button>
+          <button type="button" aria-current="true" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left bg-dark-surface-container-high border border-glow-border-active text-dark-on-surface">
+            <span class="material-symbols-outlined text-cyan-accent text-title-md" aria-hidden="true">endocrinology</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Endokrin tizim</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-pathology-bright text-title-md" aria-hidden="true">fitness_center</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Mushak tizimi</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-dark-on-surface-variant text-title-md" aria-hidden="true">orthopedics</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Skelet tizimi</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-normal-bright text-title-md" aria-hidden="true" data-original-icon="immunity">circle</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Limfa tizimi</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-caution-bright text-title-md" aria-hidden="true">dermatology</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Teri va qoplama</span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-dark-primary text-title-md" aria-hidden="true">genetics</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Reproduktiv tizim</span>
+          </button>
+        </nav>
+
+        <div class="mt-auto pt-gutter-md border-t border-glow-border/60 flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Anatomik qatlamlar</span>
+          <div class="flex flex-wrap gap-gutter-xs">
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-electric-blue text-dark-surface-dim font-label text-label-sm" data-design-text-token="label-sm">Organlar</span>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-dark-surface-container border border-glow-border text-dark-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Tomirlar</span>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-dark-surface-container border border-glow-border text-dark-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Nervlar</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER: ANATOMICAL HIERARCHY + FULL-BODY 3D VIEWPORT -->
+      <main class="flex flex-col gap-gutter-md">
+        <!-- 6-LEVEL ANATOMICAL HIERARCHY BREADCRUMB -->
+        <nav aria-label="Anatomik iyerarxiya" class="rounded-md bg-dark-surface-container-low/90 border border-glow-border px-gutter-lg py-gutter-sm flex flex-wrap items-center gap-gutter-xs">
+          <a href="#body" class="font-label text-label-sm text-dark-secondary hover:underline" data-design-text-token="label-sm">Inson tanasi</a>
+          <span class="text-dark-on-surface-variant text-label-sm" aria-hidden="true">→</span>
+          <a href="#endocrine" class="font-label text-label-sm text-dark-secondary hover:underline" data-design-text-token="label-sm">Endokrin tizim</a>
+          <span class="text-dark-on-surface-variant text-label-sm" aria-hidden="true">→</span>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-dark-surface-container-high border border-glow-border-active font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Pankreas</span>
+          <span class="text-dark-on-surface-variant text-label-sm" aria-hidden="true">→</span>
+          <a href="#tissue" class="font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface" data-design-text-token="label-sm">Langergans orolchalari</a>
+          <span class="text-dark-on-surface-variant text-label-sm" aria-hidden="true">→</span>
+          <a href="#cell" class="font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface" data-design-text-token="label-sm">Beta-hujayra</a>
+          <span class="text-dark-on-surface-variant text-label-sm" aria-hidden="true">→</span>
+          <a href="#molecule" class="font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface" data-design-text-token="label-sm">Insulin retseptori</a>
+        </nav>
+
+        <!-- INTERACTIVE 3D FULL-BODY VIEWPORT -->
+        <section class="relative flex-1 min-h-[560px] rounded-md bg-dark-surface-container-lowest border border-glow-border overflow-hidden grid grid-cols-[auto_1fr] p-gutter-lg gap-gutter-lg">
+          <!-- LEFT VIEWPORT CONTROLS -->
+          <div class="flex flex-col gap-gutter-sm z-10">
+            <button type="button" class="w-10 h-10 rounded bg-electric-blue text-dark-surface-dim font-label text-label-sm" data-design-text-token="label-sm">3D</button>
+            <button type="button" class="w-10 h-10 rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface font-label text-label-sm hover:border-glow-border-active" data-design-text-token="label-sm">AR</button>
+            <div class="h-px bg-glow-border/60 my-gutter-xs"></div>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Old ko&#39;rinish" class="w-10 h-10 rounded bg-dark-surface-container-low border border-glow-border-active text-cyan-accent flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">accessibility_new</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="360 aylantirish" class="w-10 h-10 rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:border-glow-border-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">360</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Yaqinlashtirish" class="w-10 h-10 rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:border-glow-border-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">zoom_in</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Uzoqlashtirish" class="w-10 h-10 rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:border-glow-border-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">zoom_out</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Organ izolyatsiyasi" class="w-10 h-10 rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:border-glow-border-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">center_focus_strong</span>
+            </button>
+          </div>
+
+          <!-- ANATOMICAL MODEL STAGE -->
+          <div class="relative flex flex-col items-center justify-between">
+            <!-- TOP VIEW SELECTOR BAR -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-gutter-sm z-10">
+              <div class="inline-flex rounded bg-dark-surface-container-low border border-glow-border p-gutter-xs gap-gutter-xs">
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm bg-electric-blue text-dark-surface-dim font-label text-label-sm" data-design-text-token="label-sm">Old</button>
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Orqa</button>
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Chap</button>
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">O&#39;ng</button>
+              </div>
+
+              <div class="inline-flex rounded bg-dark-surface-container-low border border-glow-border p-gutter-xs gap-gutter-xs">
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm bg-normal text-on-normal font-label text-label-sm" data-design-text-token="label-sm">Normal holat</button>
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Patologik taqqoslash</button>
+              </div>
+            </div>
+
+            <!-- FULL BODY RENDER -->
+            <div class="relative my-gutter-sm flex items-center justify-center">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDL2CynLrKGo82c5nhJSWAArcoUuy0rJN8yAs-qffO4AIGQx_MmNcFHt9oUxOmEG049Pnn64UqGQrzdDkCYQ1cmGYws1ROH29J2bD-gAn9Ecm_SKckEje0nNr0gKNKawtZLkc-cBB37Q2PDzfQY4QruY2pIcidxzjupzUAp6EKQt5jwI2C78OUC-fVLiBgc6YDSIcQu7t1HS1RKN1_kqnoI8ZPUAb7nijVD4nUtzllAFX0xjKMmrvfO0rGf" alt="Inson tanasining to&#39;liq 3D anatomik modeli" class="max-h-[430px] w-auto object-contain rounded-md border border-glow-border/40" data-stitch-original-src="16bac533c2b9821a===../../images/anatomy_full_body.jpg">
+              <!-- ORGAN PIN CALLOUT -->
+              <div class="absolute top-1/2 right-4 translate-x-2 -translate-y-4 rounded bg-dark-surface-container-low/95 backdrop-blur-md border border-glow-border-active px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-accent"></span>
+                <div>
+                  <div class="font-headline text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Pankreas (Me&#39;da osti bezi)</div>
+                  <div class="font-body text-body-sm text-dark-secondary" data-design-text-token="body-sm">Endokrin va ekzokrin organ</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BOTTOM 3D SLICES BAR -->
+            <div class="w-full pt-gutter-sm border-t border-glow-border/60 flex items-center justify-between gap-gutter-md">
+              <span class="font-headline text-label-lg text-dark-on-surface shrink-0" data-design-text-token="label-lg">3D kesimlar:</span>
+              <div class="flex items-center gap-gutter-sm overflow-x-auto">
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high border border-glow-border-active text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Pankreas</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Oshqozon</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Jigar</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Buyraklar</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Yurak</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-low border border-glow-border text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">O&#39;pka</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT CONTEXTUAL PANEL: ORGAN EXPLORER -->
+      <aside class="rounded-md bg-dark-surface-container-low/90 border border-glow-border p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm pb-gutter-sm border-b border-glow-border/60">
+          <div>
+            <h1 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Pankreas</h1>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Pancreas — Endokrin va Hazm tizimi</p>
+          </div>
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-normal text-on-normal font-label">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Normal</span>
+          </span>
+        </header>
+
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBPkkCR_FZzXHROe6tQ7zcn1w0VXPMMVzofn_0xhgfEN3pCT8z37VP3pbDrQnwH_fjNst_uP290VRe75DQtE8qwao94om8elOr18eRJj6t_aUPu8srcPkn_yMVY-RSAbilqzbXAWhIaEhv18NcCJ8j3ZhmEodUh1VjVuYY7KubrCIK5klux9xkH2o6ILbSXJbK6H02HGpUvVCC0cNmdxit659Xy9_HvDPCwaZUt4r2zEH9bhHXJ_A0nzQ" alt="Pankreas anatomik tuzilishi" class="w-full h-36 object-cover rounded border border-glow-border" data-stitch-original-src="ce8c5a1045abfb3e===../../images/pancreas_callout.jpg">
+
+        <div class="flex flex-col gap-gutter-md">
+          <div>
+            <h3 class="font-headline text-label-lg text-dark-secondary" data-design-text-token="label-lg">Anatomik joylashuvi va tuzilishi</h3>
+            <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Qorin bo&#39;shlig&#39;ining retroperitoneal sohasida, oshqozon orqasida (L1–L2 umurtqalar darajasida) joylashgan. Bosh, tana va dum qismlaridan iborat.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="p-gutter-sm rounded bg-dark-surface-container border border-glow-border/60">
+              <div class="font-label text-label-sm text-dark-secondary" data-design-text-token="label-sm">Qon bilan ta&#39;minlash</div>
+              <div class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">A. splenica, a. gastroduodenalis</div>
+            </div>
+            <div class="p-gutter-sm rounded bg-dark-surface-container border border-glow-border/60">
+              <div class="font-label text-label-sm text-dark-secondary" data-design-text-token="label-sm">Innervatsiya</div>
+              <div class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">N. vagus, plexus coeliacus</div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-headline text-label-lg text-dark-secondary" data-design-text-token="label-lg">To&#39;qima va hujayra tarkibi</h3>
+            <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Ekzokrin atsinuslar (98%) hazm fermentlarini, Langergans orolchalari (beta, alfa, delta hujayralar) esa insulin va glyukagon gormonlarini ishlab chiqaradi.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="font-headline text-label-lg text-dark-secondary mb-gutter-xs" data-design-text-token="label-lg">Asosiy biomarkerlar va bog&#39;liq kasalliklar</h3>
+            <div class="flex flex-wrap gap-gutter-xs">
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-glow-border font-mono text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Insulin</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-glow-border font-mono text-label-sm text-dark-on-surface" data-design-text-token="label-sm">C-peptid</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-glow-border font-mono text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Amilaza</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-pathology text-on-pathology font-label text-label-sm" data-design-text-token="label-sm">Qandli diabet</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="mt-auto pt-gutter-sm border-t border-glow-border/60 flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Manba: Gray&#39;s Anatomy, StatPearls</span>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="shrink-0 inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded bg-electric-blue text-dark-surface-dim hover:bg-dark-primary-container transition-colors duration-state-change">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Hujayra darajasi →</span>
+          </button>
+        </footer>
+      </aside>
+    </div>
+
+  </div>
+
+
+</body></html>
