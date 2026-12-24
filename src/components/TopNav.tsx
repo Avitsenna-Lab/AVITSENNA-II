@@ -9,18 +9,18 @@ import {
   X,
   ArrowRight,
   Menu,
+  Shield,
 } from 'lucide-react';
 import { Locale, RouteId } from '../types';
 import {
-  DISEASES,
   NAV_ITEMS,
   ORGANS,
-  SEARCH_SCENARIOS,
 } from '../data/biomedicalData';
 
 interface TopNavProps {
   activeRoute: RouteId;
   onNavigate: (route: RouteId) => void;
+  onOpenAdmin: () => void;
   locale: Locale;
   onToggleLocale: () => void;
   isDark: boolean;
@@ -31,9 +31,18 @@ interface TopNavProps {
   onQuickJumpScenario: (scenarioId: string) => void;
 }
 
+interface SearchHit {
+  id: string;
+  type: 'organ' | 'disease' | 'pathway';
+  title: string;
+  subtitle: string;
+  action: () => void;
+}
+
 export function TopNav({
   activeRoute,
   onNavigate,
+  onOpenAdmin,
   locale,
   onToggleLocale,
   isDark,
@@ -47,6 +56,7 @@ export function TopNav({
   const [searchFocused, setSearchFocused] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [apiHits, setApiHits] = useState<SearchHit[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -63,16 +73,63 @@ export function TopNav({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setApiHits([]);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const [dRes, eRes] = await Promise.all([
+          fetch(`/api/diseases?q=${encodeURIComponent(q)}&limit=4`, { signal: ctrl.signal }),
+          fetch(`/api/biology/entities?q=${encodeURIComponent(q)}`, { signal: ctrl.signal }),
+        ]);
+        const hits: SearchHit[] = [];
+        if (dRes.ok) {
+          const dData = (await dRes.json()) as {
+            items: Array<{ id: string; official_name: string; official_name_uz?: string | null; icd10_code?: string | null }>;
+          };
+          for (const d of dData.items) {
+            hits.push({
+              id: `disease-${d.id}`,
+              type: 'disease',
+              title: locale === 'uz' && d.official_name_uz ? d.official_name_uz : d.official_name,
+              subtitle: `${locale === 'uz' ? 'Kasallik' : 'Disease'}${d.icd10_code ? ` · ${d.icd10_code}` : ''}`,
+              action: () => onQuickJumpDisease(d.id),
+            });
+          }
+        }
+        if (eRes.ok) {
+          const eData = (await eRes.json()) as {
+            items: Array<{ id: string; name: string; name_uz?: string | null; entity_type: string }>;
+          };
+          for (const ent of eData.items.slice(0, 3)) {
+            hits.push({
+              id: `ent-${ent.id}`,
+              type: 'pathway',
+              title: locale === 'uz' && ent.name_uz ? ent.name_uz : ent.name,
+              subtitle: `${ent.entity_type} · ${locale === 'uz' ? 'Daraxt' : 'Graph'}`,
+              action: () => onQuickJumpScenario(ent.id),
+            });
+          }
+        }
+        setApiHits(hits);
+      } catch {
+        // aborted or offline
+      }
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query, locale, onQuickJumpDisease, onQuickJumpScenario]);
+
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    const results: {
-      id: string;
-      type: 'organ' | 'disease' | 'pathway';
-      title: string;
-      subtitle: string;
-      action: () => void;
-    }[] = [];
+    const results: SearchHit[] = [];
 
     Object.values(ORGANS).forEach((organ) => {
       const title = organ.name[locale];
@@ -91,38 +148,8 @@ export function TopNav({
       }
     });
 
-    Object.values(DISEASES).forEach((disease) => {
-      const title = disease.name[locale];
-      if (
-        title.toLowerCase().includes(q) ||
-        disease.latinName.toLowerCase().includes(q)
-      ) {
-        results.push({
-          id: `disease-${disease.id}`,
-          type: 'disease',
-          title,
-          subtitle: locale === 'uz' ? 'Kasallik · Profil' : 'Disease · Profile',
-          action: () => onQuickJumpDisease(disease.id),
-        });
-      }
-    });
-
-    SEARCH_SCENARIOS.forEach((sc) => {
-      const title = sc.queryLabel[locale];
-      if (title.toLowerCase().includes(q)) {
-        results.push({
-          id: `sc-${sc.id}`,
-          type: 'pathway',
-          title,
-          subtitle:
-            locale === 'uz' ? 'Biologik qidiruv daraxti' : 'Biological Pathway',
-          action: () => onQuickJumpScenario(sc.id),
-        });
-      }
-    });
-
-    return results.slice(0, 6);
-  }, [query, locale, onQuickJumpOrgan, onQuickJumpDisease, onQuickJumpScenario]);
+    return [...results.slice(0, 3), ...apiHits].slice(0, 8);
+  }, [query, locale, apiHits, onQuickJumpOrgan]);
 
   const placeholder =
     activeRoute === 'biological-search'
@@ -266,6 +293,17 @@ export function TopNav({
           )}
         </button>
 
+        {/* Admin CMS Entry */}
+        <button
+          type="button"
+          onClick={onOpenAdmin}
+          aria-label={locale === 'uz' ? 'Admin panel' : 'Admin CMS'}
+          className="hidden sm:inline-flex items-center gap-1 px-2.5 h-8 rounded bg-app-surface-low border border-app-border-active/70 text-cyan-accent hover:bg-app-surface text-xs font-semibold font-label whitespace-nowrap shrink-0 transition-colors"
+        >
+          <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Admin</span>
+        </button>
+
         {/* Profile / Bookmarks Popover */}
         <div ref={profileRef} className="relative">
           <button
@@ -359,6 +397,17 @@ export function TopNav({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => {
+              onOpenAdmin();
+              setMobileMenuOpen(false);
+            }}
+            className="px-3 py-2 rounded text-xs font-semibold font-label text-left bg-app-surface-low border border-app-border-active/70 text-cyan-accent flex items-center gap-1.5"
+          >
+            <Shield className="w-3.5 h-3.5" />
+            <span>Admin CMS</span>
+          </button>
         </div>
       )}
     </header>

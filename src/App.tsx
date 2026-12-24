@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Locale, RouteId } from './types';
 import { TopNav } from './components/TopNav';
 import { AnatomyView } from './components/AnatomyView';
@@ -11,12 +11,58 @@ import {
   EvidenceView,
   HumanTwinView,
 } from './components/SecondaryViews';
+import { AdminPanel, AdminSubRoute } from './components/admin/AdminPanel';
+import type { AdminUserSession } from './components/admin/AdminAuthGate';
 
 const BOOKMARKS_KEY = 'avitsenna_bookmarks_v1';
 const THEME_KEY = 'avitsenna_theme_v1';
 
+const ADMIN_SUBS = new Set<AdminSubRoute>([
+  'dashboard',
+  'diseases',
+  'biology',
+  'relationships',
+  'sources',
+  'imports',
+  'users',
+  'audit',
+]);
+
+function parseLocation(pathname: string): { isAdmin: boolean; adminSub: AdminSubRoute; route: RouteId } {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/admin' || clean.startsWith('/admin/')) {
+    const part = clean.slice('/admin'.length).replace(/^\//, '') as AdminSubRoute;
+    return {
+      isAdmin: true,
+      adminSub: ADMIN_SUBS.has(part) ? part : 'dashboard',
+      route: 'anatomy',
+    };
+  }
+  const map: Record<string, RouteId> = {
+    '/': 'anatomy',
+    '/anatomy': 'anatomy',
+    '/diseases': 'diseases',
+    '/biological-search': 'biological-search',
+    '/simulation': 'simulation',
+    '/analysis': 'analysis',
+    '/human-twin': 'human-twin',
+    '/education': 'education',
+    '/data': 'data',
+  };
+  return {
+    isAdmin: false,
+    adminSub: 'dashboard',
+    route: map[clean] || 'anatomy',
+  };
+}
+
 export default function App() {
-  const [activeRoute, setActiveRoute] = useState<RouteId>('anatomy');
+  const initial = parseLocation(window.location.pathname);
+  const [isAdminRoute, setIsAdminRoute] = useState(initial.isAdmin);
+  const [adminSubRoute, setAdminSubRoute] = useState<AdminSubRoute>(initial.adminSub);
+  const [activeRoute, setActiveRoute] = useState<RouteId>(initial.route);
+  const [adminSession, setAdminSession] = useState<AdminUserSession | null>(null);
+
   const [locale, setLocale] = useState<Locale>('uz');
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
@@ -30,7 +76,7 @@ export default function App() {
 
   const [selectedOrganId, setSelectedOrganId] = useState('pancreas');
   const [selectedDiseaseId, setSelectedDiseaseId] = useState('diabetes');
-  const [selectedScenarioId, setSelectedScenarioId] = useState('glucose-hyper');
+  const [selectedSeedId, setSelectedSeedId] = useState('bm-glucose');
   const [evidenceFilter, setEvidenceFilter] = useState('');
 
   const [bookmarks, setBookmarks] = useState<string[]>(() => {
@@ -42,6 +88,36 @@ export default function App() {
     }
     return ['Pankreas (Pancreas)'];
   });
+
+  const navigatePublic = useCallback((route: RouteId) => {
+    setIsAdminRoute(false);
+    setActiveRoute(route);
+    if (route !== 'data') setEvidenceFilter('');
+    const path = route === 'anatomy' ? '/anatomy' : `/${route}`;
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+  }, []);
+
+  const navigateAdmin = useCallback((sub: AdminSubRoute = 'dashboard') => {
+    setIsAdminRoute(true);
+    setAdminSubRoute(sub);
+    const path = sub === 'dashboard' ? '/admin' : `/admin/${sub}`;
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      const parsed = parseLocation(window.location.pathname);
+      setIsAdminRoute(parsed.isAdmin);
+      setAdminSubRoute(parsed.adminSub);
+      if (!parsed.isAdmin) setActiveRoute(parsed.route);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -68,14 +144,25 @@ export default function App() {
     );
   };
 
+  if (isAdminRoute) {
+    return (
+      <AdminPanel
+        subRoute={adminSubRoute}
+        session={adminSession}
+        onAuthenticated={setAdminSession}
+        onLogout={() => setAdminSession(null)}
+        onNavigateSub={navigateAdmin}
+        onExitToAtlas={() => navigatePublic('anatomy')}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-app-bg text-app-text">
       <TopNav
         activeRoute={activeRoute}
-        onNavigate={(route) => {
-          setActiveRoute(route);
-          if (route !== 'data') setEvidenceFilter('');
-        }}
+        onNavigate={navigatePublic}
+        onOpenAdmin={() => navigateAdmin('dashboard')}
         locale={locale}
         onToggleLocale={() => setLocale((l) => (l === 'uz' ? 'en' : 'uz'))}
         isDark={isDark}
@@ -83,15 +170,15 @@ export default function App() {
         bookmarks={bookmarks}
         onQuickJumpOrgan={(organId) => {
           setSelectedOrganId(organId);
-          setActiveRoute('anatomy');
+          navigatePublic('anatomy');
         }}
         onQuickJumpDisease={(diseaseId) => {
           setSelectedDiseaseId(diseaseId);
-          setActiveRoute('diseases');
+          navigatePublic('diseases');
         }}
-        onQuickJumpScenario={(scenarioId) => {
-          setSelectedScenarioId(scenarioId);
-          setActiveRoute('biological-search');
+        onQuickJumpScenario={(seedId) => {
+          setSelectedSeedId(seedId);
+          navigatePublic('biological-search');
         }}
       />
 
@@ -102,9 +189,9 @@ export default function App() {
           onSelectOrgan={setSelectedOrganId}
           onOpenDisease={(diseaseId) => {
             setSelectedDiseaseId(diseaseId);
-            setActiveRoute('diseases');
+            navigatePublic('diseases');
           }}
-          onOpenSearch={() => setActiveRoute('biological-search')}
+          onOpenSearch={() => navigatePublic('biological-search')}
           bookmarks={bookmarks}
           onToggleBookmark={toggleBookmark}
         />
@@ -117,11 +204,15 @@ export default function App() {
           onSelectDisease={setSelectedDiseaseId}
           onOpenSimulation={(diseaseId) => {
             setSelectedDiseaseId(diseaseId);
-            setActiveRoute('simulation');
+            navigatePublic('simulation');
           }}
-          onOpenEvidence={() => {
-            setEvidenceFilter('');
-            setActiveRoute('data');
+          onOpenEvidence={(filter) => {
+            setEvidenceFilter(filter || '');
+            navigatePublic('data');
+          }}
+          onOpenOrganInAnatomy={(organId) => {
+            setSelectedOrganId(organId);
+            navigatePublic('anatomy');
           }}
           bookmarks={bookmarks}
           onToggleBookmark={toggleBookmark}
@@ -131,11 +222,15 @@ export default function App() {
       {activeRoute === 'biological-search' && (
         <BiologicalSearchView
           locale={locale}
-          scenarioId={selectedScenarioId}
-          onSelectScenario={setSelectedScenarioId}
+          seedId={selectedSeedId}
+          onSelectSeed={setSelectedSeedId}
+          onOpenDisease={(diseaseId) => {
+            setSelectedDiseaseId(diseaseId);
+            navigatePublic('diseases');
+          }}
           onOpenEvidenceForNode={(nodeTitle) => {
             setEvidenceFilter(nodeTitle);
-            setActiveRoute('data');
+            navigatePublic('data');
           }}
         />
       )}

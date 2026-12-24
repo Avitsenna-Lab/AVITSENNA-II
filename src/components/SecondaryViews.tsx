@@ -7,7 +7,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Locale } from '../types';
-import { EVIDENCE_RECORDS, QUIZ_QUESTIONS } from '../data/biomedicalData';
+import { QUIZ_QUESTIONS } from '../data/biomedicalData';
 
 /* ---------------- TAHLIL / LAB ANALYSIS ---------------- */
 export function AnalysisView({ locale }: { locale: Locale }) {
@@ -464,6 +464,21 @@ export function EducationView({ locale }: { locale: Locale }) {
 }
 
 /* ---------------- MA'LUMOTLAR / EVIDENCE HUB ---------------- */
+interface LiveSourceRecord {
+  id: string;
+  title: string;
+  authors: string | null;
+  journal_or_source: string;
+  identifier_type: string;
+  identifier_value: string | null;
+  publication_year: number | null;
+  study_type: string | null;
+  evidence_quality: string;
+  limitations: string | null;
+  url: string | null;
+  verification_status: string;
+}
+
 export function EvidenceView({
   locale,
   initialFilter = '',
@@ -471,24 +486,28 @@ export function EvidenceView({
   locale: Locale;
   initialFilter?: string;
 }) {
-  const [filterType, setFilterType] = useState<'all' | 'confirmed' | 'contradictory' | 'guideline'>('all');
+  const [verif, setVerif] = useState<'all' | 'verified' | 'disputed' | 'outdated' | 'unreviewed'>('all');
   const [query, setQuery] = useState(initialFilter);
+  const [records, setRecords] = useState<LiveSourceRecord[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (initialFilter) setQuery(initialFilter);
   }, [initialFilter]);
 
-  const filtered = EVIDENCE_RECORDS.filter((rec) => {
-    if (filterType !== 'all' && rec.type !== filterType) return false;
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      rec.title.toLowerCase().includes(q) ||
-      rec.source.toLowerCase().includes(q) ||
-      rec.identifier.toLowerCase().includes(q) ||
-      rec.topic[locale].toLowerCase().includes(q)
-    );
-  });
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const params = new URLSearchParams();
+    if (query.trim()) params.set('q', query.trim());
+    if (verif !== 'all') params.set('verification', verif);
+    setLoading(true);
+    fetch(`/api/sources?${params}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Failed to load sources'))))
+      .then((res: { items: LiveSourceRecord[] }) => setRecords(res.items))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+    return () => ctrl.abort();
+  }, [query, verif]);
 
   return (
     <div className="flex-1 p-4 max-w-[1440px] w-full mx-auto flex flex-col gap-4">
@@ -498,7 +517,9 @@ export function EvidenceView({
             {locale === 'uz' ? "Ma'lumotlar va ilmiy dalillar markazi" : 'Evidence & Citation Hub'}
           </h1>
           <p className="text-xs text-app-text-muted">
-            WHO, StatPearls, Gray's Anatomy, Nature Reviews Endocrinology, KDIGO
+            {locale === 'uz'
+              ? "SQLite ilmiy manbalar reestridan jonli ma'lumotlar"
+              : 'Live registry of verified peer-reviewed publications, ontologies, and clinical guidelines'}
           </p>
         </div>
 
@@ -514,17 +535,17 @@ export function EvidenceView({
             {(
               [
                 { id: 'all', uz: 'Barchasi', en: 'All' },
-                { id: 'confirmed', uz: 'Tasdiqlangan', en: 'Confirmed' },
-                { id: 'contradictory', uz: 'Qarama-qarshi', en: 'Conflicting' },
-                { id: 'guideline', uz: 'Protokol', en: 'Guideline' },
+                { id: 'verified', uz: 'Tasdiqlangan', en: 'Verified' },
+                { id: 'disputed', uz: 'Bahsli', en: 'Disputed' },
+                { id: 'unreviewed', uz: 'Ko‘rilmagan', en: 'Unreviewed' },
               ] as const
             ).map((btn) => (
               <button
                 key={btn.id}
                 type="button"
-                onClick={() => setFilterType(btn.id)}
+                onClick={() => setVerif(btn.id)}
                 className={`px-2.5 py-1 rounded-sm text-xs font-semibold font-label whitespace-nowrap ${
-                  filterType === btn.id
+                  verif === btn.id
                     ? 'bg-electric-blue text-[#060E1F]'
                     : 'text-app-text-muted hover:text-app-text'
                 }`}
@@ -536,60 +557,70 @@ export function EvidenceView({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {filtered.map((rec) => (
-          <article
-            key={rec.id}
-            className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-col gap-2"
-          >
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-mono text-app-secondary-text">{rec.identifier}</span>
-              <span
-                className={`font-semibold font-label ${
-                  rec.type === 'confirmed'
-                    ? 'text-normal-bright'
-                    : rec.type === 'contradictory'
-                      ? 'text-caution-bright'
-                      : 'text-cyan-accent'
-                }`}
-              >
-                {rec.type === 'confirmed'
-                  ? locale === 'uz'
-                    ? 'Tasdiqlangan'
-                    : 'Confirmed'
-                  : rec.type === 'contradictory'
-                    ? locale === 'uz'
-                      ? 'Noaniq / Qarama-qarshi'
-                      : 'Contradictory'
-                    : locale === 'uz'
-                      ? 'Klinik protokol'
-                      : 'Guideline'}
-              </span>
+      {loading && records.length === 0 ? (
+        <div className="p-8 text-center text-xs text-app-text-muted">
+          {locale === 'uz' ? 'Ilmiy manbalar yuklanmoqda...' : 'Loading scientific sources...'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {records.map((rec) => (
+            <article
+              key={rec.id}
+              className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-col gap-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-mono text-app-secondary-text">
+                  {rec.identifier_type}{rec.identifier_value ? `: ${rec.identifier_value}` : ''}
+                </span>
+                <span
+                  className={`font-semibold font-label ${
+                    rec.verification_status === 'verified'
+                      ? 'text-normal-bright'
+                      : rec.verification_status === 'disputed'
+                        ? 'text-caution-bright'
+                        : 'text-cyan-accent'
+                  }`}
+                >
+                  {rec.verification_status}
+                </span>
+              </div>
+              <h2 className="font-headline text-sm font-semibold text-app-text">
+                {rec.title}
+              </h2>
+              {rec.limitations && (
+                <p className="text-xs text-app-text-muted leading-relaxed">
+                  {rec.limitations}
+                </p>
+              )}
+              <div className="mt-auto pt-2 border-t border-app-border/50 flex items-center justify-between text-[11px] text-app-text-muted">
+                <span className="inline-flex items-center gap-1">
+                  <BookOpen className="w-3.5 h-3.5 text-app-secondary-text" />
+                  {rec.journal_or_source} ({rec.publication_year || 'n.d.'})
+                </span>
+                {rec.url ? (
+                  <a
+                    href={rec.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-cyan-accent hover:underline"
+                  >
+                    <span>{rec.evidence_quality}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                ) : (
+                  <span className="text-app-secondary-text">{rec.evidence_quality}</span>
+                )}
+              </div>
+            </article>
+          ))}
+          {records.length === 0 && (
+            <div className="col-span-full p-8 text-center text-xs text-app-text-muted rounded-md border border-dashed border-app-border">
+              {locale === 'uz' ? 'Mos ilmiy manba topilmadi.' : 'No matching citations found.'}
             </div>
-            <h2 className="font-headline text-sm font-semibold text-app-text">
-              {rec.title}
-            </h2>
-            <p className="text-xs text-app-text-muted leading-relaxed">
-              {rec.summary[locale]}
-            </p>
-            <div className="mt-auto pt-2 border-t border-app-border/50 flex items-center justify-between text-[11px] text-app-text-muted">
-              <span className="inline-flex items-center gap-1">
-                <BookOpen className="w-3.5 h-3.5 text-app-secondary-text" />
-                {rec.source} ({rec.year})
-              </span>
-              <span className="inline-flex items-center gap-1 text-app-secondary-text">
-                {rec.topic[locale]}
-                <ExternalLink className="w-3 h-3" />
-              </span>
-            </div>
-          </article>
-        ))}
-        {filtered.length === 0 && (
-          <div className="col-span-full p-8 text-center text-xs text-app-text-muted rounded-md border border-dashed border-app-border">
-            {locale === 'uz' ? 'Mos ilmiy manba topilmadi.' : 'No matching citations found.'}
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
+
