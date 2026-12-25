@@ -36,14 +36,15 @@ npm test
 npm run build
 ```
 
-On first boot, the SQLite database is automatically created at `./data/avitsenna.sqlite` (configurable via `AVITSENNA_DB_PATH`), schema migrations run, and baseline verified records are seeded.
+On first boot, the SQLite database is automatically created at `./data/avitsenna.db` (configurable via `AVITSENNA_DB_PATH`; legacy `./data/avitsenna.sqlite` is still read if present and `avitsenna.db` does not exist). Schema migrations **v1–v4** run automatically and seed baseline records.
 
 ## First Administrator Setup
 1. Open **`/admin`** (or click **Admin** in the top navigation bar).
-2. Because the `users` table starts empty, the **Initial Super Administrator Setup** screen is displayed once.
+2. In development (`NODE_ENV !== 'production'`), if the `users` table is empty, the **Initial Super Administrator Setup** screen is displayed once.
 3. Enter your name, email, and a strong password (minimum 8 characters) to claim the first `super_admin` account.
-4. Once created, `/api/auth/bootstrap` permanently locks (`409 Conflict`).
-5. Optional recovery passcode: set `AVITSENNA_ADMIN_PASSCODE` in `.env` (or Settings → Secrets) before deploying.
+4. In **production** (`NODE_ENV === 'production'`), public first-admin bootstrap is **locked (`403`)** unless you set `AVITSENNA_ADMIN_PASSCODE` (recommended) or explicitly set `AVITSENNA_ALLOW_BOOTSTRAP=true` during initial provisioning.
+5. Once any user exists, `/api/auth/bootstrap` permanently locks (`409 Conflict`).
+6. Behind a reverse proxy, set `AVITSENNA_TRUST_PROXY` (`1` or `true` when behind 1 trusted hop; defaults to `1` only when `K_SERVICE` is set on Cloud Run, otherwise `false`).
 
 ## Adding a Disease Manually
 1. Sign in to `/admin/diseases` as `super_admin`, `admin`, or `scientific_editor`.
@@ -54,11 +55,12 @@ On first boot, the SQLite database is automatically created at `./data/avitsenna
 
 ## Importing a Scientific Dataset
 1. Go to `/admin/imports` (requires `data_import_manager`, `admin`, or `super_admin`).
-2. Upload a `.json`, `.csv`, `.xlsx`, `.xml`, `.pdf`, or `.zip` file (max 20 MB).
+2. Upload a `.json`, `.csv`, `.tsv`, `.xlsx`, `.xml`, `.obo`, `.pdf`, or `.zip` file (max 20 MB). `.xlsx` files are parsed safely in memory using `adm-zip` + `fast-xml-parser` (no `exceljs`).
 3. Review the staging preview: total/valid counts, duplicate matches, code/name conflicts, missing fields, and source locations (PDF entries preserve page numbers and are flagged as unreviewed).
 4. Click **Approve as Drafts** to insert records with `publication_status = 'draft'` and `verification_status = 'imported'`. Nothing is auto-published as verified medical knowledge.
 5. Use **Rollback Import** if you need to soft-delete all drafts created by an import job.
+6. Large clinical cohorts (CSV/TSV/JSONL, Synthea-compatible) stream via RFC-4180 `csv-parse` / `readline` in 500-row batched transactions.
 
 ## Backups & Restore
-- **Create Backup**: Open `/admin` and click **Create SQLite Backup** (runs `VACUUM INTO` to `./backups/avitsenna-backup-*.sqlite`), then download the snapshot.
-- **Restore Backup**: Stop the server, replace `./data/avitsenna.sqlite` with your `.sqlite` backup file, remove any stale `-wal`/`-shm` sidecars, and restart the server.
+- **Create Backup**: Open `/admin` and click **Create SQLite Backup** (runs `VACUUM INTO` to `./data/backups/avitsenna-backup-*.sqlite`), then download the snapshot.
+- **Restore Backup**: Stop the server, replace `./data/avitsenna.db` with your `.sqlite` backup file, remove any stale `-wal`/`-shm` sidecars, and restart the server.

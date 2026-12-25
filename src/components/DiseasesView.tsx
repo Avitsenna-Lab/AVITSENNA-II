@@ -18,6 +18,8 @@ import { Locale } from '../types';
 import { DIAGNOSTIC_PANELS, ORGANS } from '../data/biomedicalData';
 import { ASSETS } from '../data/assets';
 import { SafeImage } from './SafeImage';
+import { ProgressiveGlossaryBox } from './ProgressiveGlossaryBox';
+import { useI18n } from '../i18n';
 
 interface DiseasesViewProps {
   locale: Locale;
@@ -133,6 +135,7 @@ export function DiseasesView({
   bookmarks,
   onToggleBookmark,
 }: DiseasesViewProps) {
+  const { t, pick, statusLabel } = useI18n();
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -245,10 +248,11 @@ export function DiseasesView({
   const displayDefinition = disease
     ? (locale === 'uz' && disease.definition_uz ? disease.definition_uz : disease.definition)
     : null;
-  const missingLabel =
-    locale === 'uz'
-      ? 'Hozircha yetarli ilmiy ma’lumot mavjud emas'
-      : 'Insufficient scientific evidence available yet';
+  const missingLabel = pick({
+    uz: 'Hozircha yetarli ilmiy ma’lumot mavjud emas',
+    en: 'Insufficient scientific evidence available yet',
+    ru: 'Пока недостаточно научных данных',
+  });
 
   const badgeClass =
     disease?.badge_variant === 'pathology'
@@ -322,9 +326,9 @@ export function DiseasesView({
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between text-[11px] text-app-text-muted font-mono">
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="disabled:opacity-40 hover:text-app-text">← Prev</button>
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="disabled:opacity-40 hover:text-app-text">{t('diseases.prev')}</button>
             <span>{page}/{totalPages}</span>
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="disabled:opacity-40 hover:text-app-text">Next →</button>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="disabled:opacity-40 hover:text-app-text">{t('diseases.next')}</button>
           </div>
         )}
 
@@ -412,7 +416,7 @@ export function DiseasesView({
                     <span className="text-xs text-app-text-muted">{disease.latin_name}</span>
                   )}
                   <span role="status" className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold font-label ${badgeClass}`}>
-                    {disease.badge_label || disease.verification_status}
+                    {disease.badge_label || statusLabel('ver', disease.verification_status)}
                   </span>
                 </div>
               </div>
@@ -434,10 +438,10 @@ export function DiseasesView({
             >
               {(
                 [
-                  { id: 'overview', uz: 'Umumiy', en: 'Overview' },
-                  { id: 'symptoms', uz: 'Simptomlar', en: 'Symptoms' },
-                  { id: 'causes', uz: 'Sabablari', en: 'Causes' },
-                  { id: 'treatment', uz: 'Davolash', en: 'Treatment' },
+                  { id: 'overview', label: t('diseases.tabs.overview') },
+                  { id: 'symptoms', label: pick({ uz: 'Simptomlar', en: 'Symptoms', ru: 'Симптомы' }) },
+                  { id: 'causes', label: pick({ uz: 'Sabablari', en: 'Causes', ru: 'Причины' }) },
+                  { id: 'treatment', label: pick({ uz: 'Davolash', en: 'Treatment', ru: 'Лечение' }) },
                 ] as const
               ).map((tab) => (
                 <button
@@ -452,7 +456,7 @@ export function DiseasesView({
                       : 'text-app-text-muted hover:text-app-text'
                   }`}
                 >
-                  {tab[locale]}
+                  {tab.label}
                 </button>
               ))}
             </div>
@@ -636,16 +640,16 @@ export function DiseasesView({
             </h2>
             <SafeImage
               src={primaryOrgan.image}
-              alt={primaryOrgan.name[locale]}
+              alt={pick(primaryOrgan.name)}
               className="w-full h-28 object-cover rounded border border-pathology-bright/60"
             />
             <div>
               <div className="flex items-center gap-1.5 text-pathology-bright font-headline text-[15px] font-semibold">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{primaryOrgan.name[locale]}</span>
+                <span>{pick(primaryOrgan.name)}</span>
               </div>
               <p className="text-xs text-app-text-muted mt-1 leading-relaxed">
-                {disease?.organ_effects || primaryOrgan.calloutSubtitle[locale]}
+                {disease?.organ_effects || pick(primaryOrgan.calloutSubtitle)}
               </p>
             </div>
             {disease?.impact_percent !== null && disease?.impact_percent !== undefined && (
@@ -707,12 +711,18 @@ export function DiseasesView({
                 >
                   <Icon className="w-4 h-4 text-app-secondary-text" aria-hidden="true" />
                   <span className="font-label text-[11px] font-semibold text-app-text whitespace-nowrap">
-                    {info.label[locale]}
+                    {pick(info.label)}
                   </span>
                 </button>
               );
             })}
           </div>
+          <ProgressiveGlossaryBox
+            termIds={['icd', 'mondo', 'pathogenesis', 'biomarker']}
+            summaryUz="Har bir kasallik xalqaro kodlar (ICD-10, ICD-11, MONDO, DOID), ta’sirlangan organlar va tekshirilgan manbalar bilan bog‘lanadi."
+            summaryEn="Each disease links international codes (ICD-10, ICD-11, MONDO, DOID), affected organs, and verifiable sources."
+            summaryRu="Каждое заболевание связано с международными кодами (ICD-10, ICD-11, MONDO, DOID), органами и проверенными источниками."
+          />
         </div>
       </main>
 
@@ -784,7 +794,7 @@ export function DiseasesView({
             {locale === 'uz' ? 'Ilmiy dalillar va manbalar' : 'Linked Scientific Evidence'}
           </div>
           <div className="font-mono text-xs text-normal-bright tabular-nums">
-            {sources.length} {locale === 'uz' ? 'manba biriktirilgan' : 'source(s) linked'} · {disease?.verification_status || '—'}
+            {sources.length} {pick({ uz: 'manba biriktirilgan', en: 'source(s) linked', ru: 'источников' })} · {statusLabel('ver', disease?.verification_status)}
           </div>
         </button>
       </aside>
@@ -795,10 +805,10 @@ export function DiseasesView({
           <div className="w-full max-w-lg rounded-md bg-app-surface-low border border-app-border-active p-5 shadow-2xl flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between border-b border-app-border/60 pb-2.5">
               <div>
-                <h2 className="font-headline text-base font-semibold text-app-text">{activeDiag.label[locale]}</h2>
-                <p className="text-xs text-app-secondary-text">{activeDiag.subtitle[locale]}</p>
+                <h2 className="font-headline text-base font-semibold text-app-text">{pick(activeDiag.label)}</h2>
+                <p className="text-xs text-app-secondary-text">{pick(activeDiag.subtitle)}</p>
               </div>
-              <button type="button" onClick={() => setActiveDiagId(null)} aria-label="Close" className="p-1 rounded bg-app-surface border border-app-border text-app-text">
+              <button type="button" onClick={() => setActiveDiagId(null)} aria-label={t('common.close')} className="p-1 rounded bg-app-surface border border-app-border text-app-text">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -807,7 +817,7 @@ export function DiseasesView({
                 <div key={m.name} className="px-3 py-2 flex items-center justify-between gap-2 bg-app-surface-lowest/60 text-xs">
                   <div>
                     <div className="font-medium text-app-text">{m.name}</div>
-                    <div className="text-[11px] text-app-text-muted">{locale === 'uz' ? 'Meʼyor' : 'Ref'}: {m.reference}</div>
+                    <div className="text-[11px] text-app-text-muted">{pick({ uz: 'Me’yor', en: 'Ref', ru: 'Норма' })}: {m.reference}</div>
                   </div>
                   <span className={`font-mono font-semibold tabular-nums ${m.state === 'pathology' ? 'text-pathology-bright' : m.state === 'caution' ? 'text-caution-bright' : 'text-normal-bright'}`}>
                     {m.value}
@@ -815,7 +825,7 @@ export function DiseasesView({
                 </div>
               ))}
             </div>
-            <p className="text-xs text-app-text-muted leading-relaxed">{activeDiag.clinicalNote[locale]}</p>
+            <p className="text-xs text-app-text-muted leading-relaxed">{pick(activeDiag.clinicalNote)}</p>
           </div>
         </div>
       )}
@@ -831,7 +841,7 @@ export function DiseasesView({
                   {[disease.latin_name, disease.icd10_code && `ICD-10:${disease.icd10_code}`, disease.icd11_code && `ICD-11:${disease.icd11_code}`, disease.mondo_id, disease.doid].filter(Boolean).join(' · ') || disease.id}
                 </p>
               </div>
-              <button type="button" onClick={() => setFullInfoOpen(false)} aria-label="Close" className="p-1.5 rounded bg-app-surface border border-app-border text-app-text">
+              <button type="button" onClick={() => setFullInfoOpen(false)} aria-label={t('common.close')} className="p-1.5 rounded bg-app-surface border border-app-border text-app-text">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -841,18 +851,18 @@ export function DiseasesView({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {[
-                  { label: locale === 'uz' ? 'Etiologiya' : 'Etiology', val: disease.etiology },
-                  { label: locale === 'uz' ? 'Xavf omillari' : 'Risk Factors', val: disease.risk_factors },
-                  { label: locale === 'uz' ? 'Patogenez' : 'Pathogenesis', val: disease.pathogenesis },
-                  { label: locale === 'uz' ? 'Patofiziologiya' : 'Pathophysiology', val: disease.pathophysiology },
-                  { label: locale === 'uz' ? 'Genetika' : 'Genetics', val: disease.genetics },
-                  { label: locale === 'uz' ? 'Molekulyar mexanizmlar' : 'Molecular Mechanisms', val: disease.molecular_mechanisms },
-                  { label: locale === 'uz' ? 'Hujayra o‘zgarishlari' : 'Cellular Changes', val: disease.cellular_changes },
-                  { label: locale === 'uz' ? 'To‘qima o‘zgarishlari' : 'Tissue Changes', val: disease.tissue_changes },
-                  { label: locale === 'uz' ? 'Diagnostika usullari' : 'Diagnostic Methods', val: disease.diagnostic_methods.join('; ') },
-                  { label: locale === 'uz' ? 'Biomarkerlar' : 'Laboratory Biomarkers', val: disease.laboratory_biomarkers.join('; ') },
-                  { label: locale === 'uz' ? 'Bosqichlar' : 'Disease Stages', val: disease.disease_stages.join('; ') },
-                  { label: locale === 'uz' ? 'Profilaktika / Prognoz' : 'Prevention / Prognosis', val: [disease.prevention, disease.prognosis].filter(Boolean).join(' — ') },
+                  { label: t('diseases.fields.etiology'), val: disease.etiology },
+                  { label: t('diseases.fields.riskFactors'), val: disease.risk_factors },
+                  { label: t('diseases.fields.pathogenesis'), val: disease.pathogenesis },
+                  { label: t('diseases.fields.pathophysiology'), val: disease.pathophysiology },
+                  { label: t('diseases.fields.genetics'), val: disease.genetics },
+                  { label: t('diseases.fields.molecular'), val: disease.molecular_mechanisms },
+                  { label: t('diseases.fields.cellular'), val: disease.cellular_changes },
+                  { label: t('diseases.fields.tissue'), val: disease.tissue_changes },
+                  { label: t('diseases.fields.diagnostics'), val: disease.diagnostic_methods.join('; ') },
+                  { label: t('diseases.fields.biomarkers'), val: disease.laboratory_biomarkers.join('; ') },
+                  { label: t('diseases.fields.stages'), val: disease.disease_stages.join('; ') },
+                  { label: `${t('diseases.fields.prevention')} / ${t('diseases.fields.prognosis')}`, val: [disease.prevention, disease.prognosis].filter(Boolean).join(' — ') },
                 ].map((f) => (
                   <div key={f.label} className="p-3 rounded bg-app-surface border border-app-border/60">
                     <div className="font-semibold text-caution-bright mb-1">{f.label}</div>
@@ -863,12 +873,12 @@ export function DiseasesView({
 
               {sources.length > 0 && (
                 <div className="pt-3 border-t border-app-border/60 space-y-2">
-                  <div className="font-semibold text-app-text">{locale === 'uz' ? 'Ilmiy manbalar' : 'Scientific Evidence & Citations'}</div>
+                  <div className="font-semibold text-app-text">{t('nav.sources')}</div>
                   {sources.map((s) => (
                     <div key={s.id} className="p-2.5 rounded bg-app-surface-lowest border border-app-border/60">
                       <div className="font-medium text-app-text">{s.title}</div>
                       <div className="text-[11px] text-app-secondary-text">
-                        {s.journal_or_source} ({s.publication_year || 'n.d.'}) · {s.identifier_type}: {s.identifier_value || '—'} · {s.evidence_quality}
+                        {s.journal_or_source} ({s.publication_year || t('common.dateMissing')}) · {s.identifier_type}: {s.identifier_value || '—'} · {statusLabel('ev', s.evidence_quality)}
                       </div>
                       {s.limitations && <div className="text-[11px] text-app-text-muted mt-0.5">{s.limitations}</div>}
                     </div>

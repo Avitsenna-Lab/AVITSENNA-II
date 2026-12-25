@@ -111,9 +111,17 @@ export function createApiRouter(db: DatabaseSync) {
 
   router.get('/auth/bootstrap-status', (_req, res) => {
     const userCount = (db.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number }).c;
+    const needsSetup = userCount === 0;
+    const isProd = process.env.NODE_ENV === 'production';
+    const allowProdBootstrap = process.env.AVITSENNA_ALLOW_BOOTSTRAP === 'true';
+    const requiresPasscode = Boolean(ENV_ADMIN_PASSCODE);
+    const productionBootstrapLocked =
+      needsSetup && isProd && !ENV_ADMIN_PASSCODE && !allowProdBootstrap;
     res.json({
-      needsSetup: userCount === 0,
-      envPasscodeConfigured: Boolean(ENV_ADMIN_PASSCODE),
+      needsSetup,
+      requiresPasscode,
+      envPasscodeConfigured: requiresPasscode,
+      productionBootstrapLocked,
     });
   });
 
@@ -124,7 +132,28 @@ export function createApiRouter(db: DatabaseSync) {
       return;
     }
 
-    const { email, full_name, password } = parsed.data;
+    const { email, full_name, password, setup_passcode } = parsed.data;
+    const isProd = process.env.NODE_ENV === 'production';
+    const allowProdBootstrap = process.env.AVITSENNA_ALLOW_BOOTSTRAP === 'true';
+
+    // If AVITSENNA_ADMIN_PASSCODE is configured, bootstrap strictly requires matching setup_passcode.
+    if (ENV_ADMIN_PASSCODE) {
+      const provided = Buffer.from(setup_passcode || '');
+      const expected = Buffer.from(ENV_ADMIN_PASSCODE);
+      if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
+        res.status(403).json({
+          error: 'Valid setup passcode is required to initialize the first administrator.',
+        });
+        return;
+      }
+    } else if (isProd && !allowProdBootstrap) {
+      res.status(403).json({
+        error:
+          'Production first-admin bootstrap is locked. Configure AVITSENNA_ADMIN_PASSCODE (or AVITSENNA_ALLOW_BOOTSTRAP=true temporarily) before claiming the first super_admin.',
+      });
+      return;
+    }
+
     db.exec('BEGIN IMMEDIATE;');
     try {
       const userCount = (db.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number }).c;

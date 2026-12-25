@@ -6,32 +6,41 @@ AVITSENNA II is a full-stack biomedical knowledge platform combining the origina
 ## 2. Completed & Verified
 - **Visual Atlas & Public Modules**: Preserved original Stitch design system, dark/light themes, Uzbek (`UZ`) / English (`EN`) bilingual interface, and 6 locally generated biomedical assets.
 - **Database Schema & FTS5**:
-  - Normalized SQLite schema with WAL mode, foreign keys, and `schema_migrations` (**v1 + v2**).
+  - Normalized SQLite schema at `./data/avitsenna.db` (legacy `avitsenna.sqlite` fallback supported) with WAL mode, foreign keys, and `schema_migrations` (**v1–v4**).
   - Core tables (v1): `users`, `sessions`, `disease_categories` (all 19 medical categories), `diseases`, `diseases_fts` (FTS5 index), `biological_entities`, `scientific_sources`, `disease_sources`, `biological_relationships`, `import_jobs`, `review_history`, `audit_logs`.
-  - Phase 1 Extension tables (v2): `anatomy_assets`, `clinical_datasets`, `clinical_patients`, `clinical_observations`, `human_twins`, `human_twin_records`, `simulation_models`, `research_hypotheses`, `site_settings`, `funding_ledger`.
+  - Extension tables (v2): `anatomy_assets`, `clinical_datasets`, `clinical_patients`, `clinical_observations`, `human_twins`, `human_twin_records`, `simulation_models`, `research_hypotheses`, `site_settings`, `funding_ledger`.
+  - Ontology & import tracking tables (v3): `ontology_versions`, `ontology_terms`, `ontology_edges`, `import_logs`, plus version/provenance columns on `import_jobs` and `biological_entities`.
+  - Scientific source audit reconciliation (v4): live checks against Crossref, PubMed E-utilities, NCBI Bookshelf, and official URLs downgraded 3 unconfirmed/mismatched seeded citations (`src-nature-beta-2025` → `unreviewed` [Crossref 404], `src-pubmed-hyperinsulinemia` → `disputed` & PMID cleared [mismatched chemistry paper], `src-grays-statpearls` → `unreviewed` [E-utilities `count=0` / reCAPTCHA]) and removed `verified` status from relationships citing them. WHO, KDIGO, GINA, and ESC official guideline URLs returned HTTP 200 and remain `verified`.
   - Append-only enforcement on `audit_logs` via SQLite `BEFORE UPDATE` and `BEFORE DELETE` triggers.
-  - Seed data initializes 19 medical categories, 7 verified scientific references, 41 biological entities, 5 baseline published diseases (Diabetes Mellitus, Hypertension, Bronchial Asthma, Chronic Kidney Disease, Chronic Gastritis), 31 relationships, 5 2D anatomy provenance records, 5 catalogued clinical dataset definitions (0 records imported initially), 2 scale-chain simulation models, and unverified empty Tirikchilik.uz settings.
+- **Repository Repairs (2026-12-25 Audit)**:
+  - Fixed `.gitignore` (`data/` → `/data/`, `/backups/`, `/uploads/`) so `src/data/` is never ignored.
+  - Restored `src/data/assets.ts` and `src/data/biomedicalData.ts` (zero fabricated DOIs/PMIDs).
+  - Resolved `npm install` `ERESOLVE` conflict by updating `esbuild` from `^0.25.0` to `^0.28.0`.
+  - Removed `exceljs` and replaced XLSX reading with a safe pure-JS OOXML parser (`adm-zip` + `fast-xml-parser`, entity expansion disabled). `bun audit` now reports **0 vulnerabilities** across 276 packages.
+  - Upgraded clinical CSV/TSV streaming importer from manual line splitting to RFC-4180 streaming `csv-parse` (handles quoted commas and multiline quoted fields).
 - **Backend API & Auth (`/api/*`)**:
-  - One-time first-admin bootstrap (`/api/auth/bootstrap`) locked once any user exists; optional `AVITSENNA_ADMIN_PASSCODE` override for `super_admin` recovery.
+  - Hardened first-admin bootstrap: locked (`403`) in production unless `AVITSENNA_ADMIN_PASSCODE` (checked via `timingSafeEqual`) or `AVITSENNA_ALLOW_BOOTSTRAP=true` is configured; permanently locked (`409`) once any user exists.
+  - Configurable reverse-proxy trust (`AVITSENNA_TRUST_PROXY`; defaults to `1` only when `K_SERVICE` is set on Cloud Run, otherwise `false`). Rate limiter uses Express `req.ip` rather than trusting raw `X-Forwarded-For`.
   - `scryptSync` per-user salted password hashing with `timingSafeEqual`; SHA-256 hashed Bearer session tokens held strictly in client memory.
   - 6-role RBAC matrix: `super_admin`, `admin`, `scientific_editor`, `scientific_reviewer`, `data_import_manager`, `researcher`.
   - Scientific review workflow, soft deletion & restore, and **atomic duplicate disease merge** (`POST /api/admin/diseases/merge`).
   - **2D Real Anatomy Mapper** (`/api/anatomy/assets`, magic-byte validated PNG/JPEG/WEBP uploads rejecting SVG, path-confined `/api/anatomy/media/:filename` with `nosniff`, mandatory provenance).
-  - **Large-Scale Clinical Data System** (`/api/clinical/summary`, `/api/clinical/datasets`, batched 500-row CSV/JSON/JSONL imports strictly separating `real_deidentified`, `synthetic`, `clinical_trial`, and `biomarker_lab`).
+  - **Large-Scale Clinical Data System** (`/api/clinical/summary`, `/api/clinical/datasets`, batched 500-row streaming CSV/TSV/JSONL imports strictly separating `real_deidentified`, `synthetic`, `clinical_trial`, and `biomarker_lab`).
   - **Owner-Isolated Personal Human Twin** (`/api/twin/profiles*`, authenticated, isolated from public KB).
-  - **Local Deterministic Virtual Patient Research** (`POST /api/research/analyze`, zero paid APIs, 5 strict evidence tiers: `confirmed_knowledge`, `experimental_result`, `scientific_hypothesis`, `model_simulation`, `insufficient_evidence`).
+  - **Local Deterministic Virtual Patient Research** (`POST /api/research/analyze`, zero paid APIs, 5 strict evidence buckets).
   - **Open-Source Support & Transparency Ledger** (`/api/support/info`, `PUT /api/admin/support/settings`, `POST /api/admin/support/ledger`).
-- **Multi-Format Deterministic Importer**:
-  - Supports `JSON` (including OBOGraphs), `CSV`, `XLSX`, `XML` (entity expansion disabled), `OBO` (non-obsolete `[Term]` parsing), `PDF` (page-location extraction via `unpdf`, explicitly flagged unreviewed), and `ZIP` (zip-slip guarded).
-  - Open Scientific Source Adapter Registry covering all **11** requested sources: MONDO, Disease Ontology, NCBI MedGen, HPO, UniProt, Reactome, PubMed, Europe PMC, Ensembl, WHO (ICD-10/11), and NCBI.
-- **Admin CMS (`/admin*`)**:
-  - Routes: `/admin`, `/admin/diseases` (with Duplicate Merge), `/admin/biology`, `/admin/relationships`, `/admin/sources`, `/admin/anatomy`, `/admin/clinical`, `/admin/imports`, `/admin/support`, `/admin/users`, `/admin/audit`.
-- **Live Public Integration**:
-  - `AnatomyView` (2D Atlas + provenance), `DiseasesView` (Uzbek `"Hozircha yetarli ilmiy ma’lumot mavjud emas"` for empty fields), `BiologicalSearchView`, `ClinicalDataView` (`/clinical-data`), `SimulationView` (explicit scale chain & model status), `VirtualResearchView` (`/research`), `HumanTwinView` (`/human-twin`), `EvidenceView` (`/data`), and `SupportView` (`/support`).
+- **Open Scientific Source Adapters**:
+  - **10/11 live connectors verified** returning real external data: `mondo`, `disease_ontology`, `ncbi_medgen`, `hpo`, `uniprot`, `reactome`, `pubmed`, `europe_pmc`, `ensembl`, `ncbi` (ClinVar).
+  - `who_icd` requires free WHO registration; offline local CSV/JSON/XML/OBO import is supported.
+- **Verification Summary**:
+  - `node --test tests/*.test.ts`: **23/23 passing** on plain Node.js v22 native TypeScript.
+  - `tsc --noEmit`: **0 errors**; `vite build`: **succeeded** (`dist/` 4.7 MB; JS bundle 1,005 KB; CSS 64 KB).
+  - Progressive SQLite WAL benchmark (temp DB): 50K rows (`116,056/s`, `9.98 MB`), 100K rows (`84,448/s`, `19.54 MB`), 500K rows (`49,924/s`, `97.88 MB`), 1M rows (`43,419/s`, `194.18 MB`, p50 `0.098 ms`, p95 `0.382 ms`, agg `281.94 ms`).
 
 ## 3. Known Limitations & Planned Next Work
-- **Git Repository**: This sandbox workspace is not initialized as a Git repository (no `.git` directory), so commits/pushes must be done via GitHub sync or local clone.
-- **Clinical Dataset Volume**: 5 clinical datasets (Synthea, MIMIC-IV, MIMIC-IV-ED, eICU-CRD, PhysioNet) are catalogued honestly with `0` imported patient records until an authorized dataset file is uploaded. Production-scale concurrent 4M+ workloads should migrate from SQLite to PostgreSQL.
-- **Security Note (Transitive Audit)**: `bun audit` previously flagged transitive advisories inside `exceljs` (`unzipper@0.10.14` zip-slip high, `uuid@8.3.2` moderate); XLSX parsing runs strictly in memory (`wb.xlsx.load(buffer)`) without disk extraction.
-- **Tirikchilik.uz Link**: Disabled by default (`donation_url = ''`, `donation_verified = false`) with no fake checkout UI until an admin verifies the official URL.
+- **Git Repository**: This sandbox workspace is not initialized as a Git repository (no `.git` directory), so commits/pushes are `BLOCKED` and must be performed from a local clone or GitHub sync.
+- **Clinical Dataset Volume**: 5 clinical datasets (Synthea, MIMIC-IV, MIMIC-IV-ED, eICU-CRD, PhysioNet) are catalogued honestly with `0` imported patient records until an authorized dataset file is uploaded. Tested up to **1M** synthetic observations in SQLite WAL; 4M+ concurrent multi-user production workloads are **not** yet benchmarked and should migrate to PostgreSQL.
+- **Content-Security-Policy Header**: Not currently set by `server/security.ts` (`X-Content-Type-Options: nosniff` and `Referrer-Policy` are active; `X-Frame-Options` is omitted for preview iframe compatibility).
+- **Seeded Unconfirmed Sources**: 3 seeded citations (`src-nature-beta-2025`, `src-pubmed-hyperinsulinemia`, `src-grays-statpearls`) remain flagged `unreviewed`/`disputed` pending replacement with verified PubMed/Crossref records.
+- **Tirikchilik.uz Link**: Disabled by default (`donation_url = ''`, `donation_verified = false`) until an admin verifies the official URL.
 - **In-Memory Admin Sessions**: Sessions intentionally stay in React memory (not `localStorage`/`sessionStorage`), so refreshing prompts sign-in again.

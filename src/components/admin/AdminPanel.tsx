@@ -16,6 +16,7 @@ import {
   Network,
 } from 'lucide-react';
 import { apiFetch, setSessionToken } from '../../lib/api';
+import { SUPPORTED_LOCALES, useI18n, type I18nKey } from '../../i18n';
 import { AdminAuthGate, AdminUserSession } from './AdminAuthGate';
 import {
   AdminAuditSection,
@@ -57,19 +58,19 @@ interface AdminPanelProps {
   onExitToAtlas: () => void;
 }
 
-const ADMIN_NAV: { id: AdminSubRoute; label: string; icon: typeof LayoutDashboard; perm?: string }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'diseases', label: 'Diseases', icon: Stethoscope },
-  { id: 'biology', label: 'Biological Entities', icon: Dna },
-  { id: 'relationships', label: 'Relationships', icon: GitBranch },
-  { id: 'sources', label: 'Sources & Evidence', icon: BookOpen },
-  { id: 'anatomy', label: '2D Anatomy Assets', icon: ImageIcon },
-  { id: 'clinical', label: 'Clinical Data', icon: Database },
-  { id: 'ontologies', label: 'MONDO & Adapters', icon: Network },
-  { id: 'imports', label: 'Dataset Imports', icon: Upload },
-  { id: 'support', label: 'Support & Ledger', icon: Heart },
-  { id: 'users', label: 'Users & Roles', icon: Users, perm: 'users:read' },
-  { id: 'audit', label: 'Audit Logs', icon: ShieldAlert, perm: 'audit:read' },
+const ADMIN_NAV: { id: AdminSubRoute; labelKey: I18nKey; icon: typeof LayoutDashboard; perm?: string }[] = [
+  { id: 'dashboard', labelKey: 'admin.nav.dashboard', icon: LayoutDashboard },
+  { id: 'diseases', labelKey: 'admin.nav.diseases', icon: Stethoscope },
+  { id: 'biology', labelKey: 'admin.nav.biology', icon: Dna },
+  { id: 'relationships', labelKey: 'admin.nav.relationships', icon: GitBranch },
+  { id: 'sources', labelKey: 'admin.nav.sources', icon: BookOpen },
+  { id: 'anatomy', labelKey: 'admin.nav.anatomy', icon: ImageIcon },
+  { id: 'clinical', labelKey: 'admin.nav.clinical', icon: Database },
+  { id: 'ontologies', labelKey: 'admin.nav.ontologies', icon: Network },
+  { id: 'imports', labelKey: 'admin.nav.imports', icon: Upload },
+  { id: 'support', labelKey: 'admin.nav.support', icon: Heart },
+  { id: 'users', labelKey: 'admin.nav.users', icon: Users, perm: 'users:read' },
+  { id: 'audit', labelKey: 'admin.nav.audit', icon: ShieldAlert, perm: 'audit:read' },
 ];
 
 export function AdminPanel({
@@ -80,6 +81,8 @@ export function AdminPanel({
   onNavigateSub,
   onExitToAtlas,
 }: AdminPanelProps) {
+  const { locale, setLocale, t, statusLabel } = useI18n();
+
   if (!session) {
     return (
       <AdminAuthGate
@@ -102,27 +105,51 @@ export function AdminPanel({
   return (
     <div className="min-h-screen bg-app-bg text-app-text flex flex-col">
       <header className="h-14 bg-app-surface-lowest border-b border-app-border px-4 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded bg-app-surface border border-app-border-active flex items-center justify-center text-cyan-accent">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded bg-app-surface border border-app-border-active flex items-center justify-center text-cyan-accent shrink-0">
             <Brain className="w-4 h-4" />
           </div>
-          <span className="font-headline text-sm font-bold text-app-text">
-            AVITSENNA II · Admin CMS
+          <span className="font-headline text-sm font-bold text-app-text truncate">
+            {t('admin.title')}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
-          <div className="hidden sm:block text-right">
-            <div className="font-semibold text-app-text leading-tight">{session.full_name}</div>
-            <div className="font-mono text-[10px] text-cyan-accent">{session.role}</div>
+        <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
+          <div
+            role="group"
+            aria-label={t('nav.language')}
+            className="flex items-center p-0.5 rounded bg-app-surface border border-app-border"
+          >
+            {SUPPORTED_LOCALES.map((loc) => (
+              <button
+                key={loc}
+                type="button"
+                onClick={() => setLocale(loc)}
+                className={`px-1.5 py-0.5 rounded-sm font-mono text-[10px] font-semibold uppercase transition-colors ${
+                  locale === loc
+                    ? 'bg-electric-blue text-[#060E1F]'
+                    : 'text-app-text-muted hover:text-app-text'
+                }`}
+              >
+                {loc}
+              </button>
+            ))}
           </div>
+
+          <div className="hidden md:block text-right">
+            <div className="font-semibold text-app-text leading-tight">{session.full_name}</div>
+            <div className="font-mono text-[10px] text-cyan-accent">
+              {statusLabel('role', session.role)}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={onExitToAtlas}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-app-surface border border-app-border text-app-text hover:border-app-border-active"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Public Atlas</span>
+            <span className="hidden sm:inline">{t('admin.header.publicAtlas')}</span>
           </button>
           <button
             type="button"
@@ -130,12 +157,12 @@ export function AdminPanel({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-app-surface border border-pathology-bright/40 text-pathology-bright hover:bg-pathology/15"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <span className="hidden sm:inline">{t('admin.header.signOut')}</span>
           </button>
         </div>
       </header>
 
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[230px_1fr]">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[240px_1fr]">
         <aside className="bg-app-surface-low border-b lg:border-b-0 lg:border-r border-app-border p-3 flex lg:flex-col gap-1 overflow-x-auto">
           {ADMIN_NAV.filter((n) => !n.perm || session.permissions.includes(n.perm)).map((item) => {
             const Icon = item.icon;
@@ -152,13 +179,13 @@ export function AdminPanel({
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </button>
             );
           })}
         </aside>
 
-        <main className="p-5 overflow-x-hidden max-w-[1600px] w-full">
+        <main className="p-4 sm:p-5 overflow-x-hidden max-w-[1600px] w-full">
           {subRoute === 'dashboard' && (
             <AdminDashboardSection
               user={session}

@@ -12,10 +12,12 @@ import {
 import { Locale } from '../types';
 import { QUIZ_QUESTIONS } from '../data/biomedicalData';
 import { apiFetch } from '../lib/api';
+import { useI18n } from '../i18n';
 import type { AdminUserSession } from './admin/AdminAuthGate';
 
 /* ---------------- TAHLIL / LAB ANALYSIS ---------------- */
-export function AnalysisView({ locale }: { locale: Locale }) {
+export function AnalysisView({ locale: _locale }: { locale: Locale }) {
+  const { t, pick } = useI18n();
   const [glucose, setGlucose] = useState(16.7);
   const [hba1c, setHba1c] = useState(9.2);
   const [egfr, setEgfr] = useState(74);
@@ -23,23 +25,21 @@ export function AnalysisView({ locale }: { locale: Locale }) {
 
   const items = [
     {
-      name: locale === 'uz' ? 'Glyukoza (och qorin)' : 'Fasting Glucose',
+      name: pick({
+        uz: 'Glyukoza (och qorin)',
+        en: 'Fasting Glucose',
+        ru: 'Глюкоза (натощак)',
+      }),
       value: glucose,
       unit: 'mmol/L',
       ref: '3.9 – 5.5',
       status: glucose >= 11.1 ? 'pathology' : glucose >= 5.6 ? 'caution' : 'normal',
       label:
         glucose >= 11.1
-          ? locale === 'uz'
-            ? 'Yuqori xavf'
-            : 'High'
+          ? pick({ uz: 'Yuqori xavf', en: 'High', ru: 'Высокий риск' })
           : glucose >= 5.6
-            ? locale === 'uz'
-              ? 'Chegaraviy'
-              : 'Elevated'
-            : locale === 'uz'
-              ? 'Normal'
-              : 'Normal',
+            ? pick({ uz: 'Chegaraviy', en: 'Elevated', ru: 'Повышенный' })
+            : pick({ uz: 'Normal', en: 'Normal', ru: 'Норма' }),
     },
     {
       name: 'HbA1c',
@@ -49,54 +49,40 @@ export function AnalysisView({ locale }: { locale: Locale }) {
       status: hba1c >= 6.5 ? 'pathology' : hba1c >= 5.7 ? 'caution' : 'normal',
       label:
         hba1c >= 6.5
-          ? locale === 'uz'
-            ? 'Diabet mezoni'
-            : 'Diabetes range'
+          ? pick({ uz: 'Diabet mezoni', en: 'Diabetes range', ru: 'Диапазон диабета' })
           : hba1c >= 5.7
-            ? locale === 'uz'
-              ? 'Prediabet'
-              : 'Prediabetes'
-            : locale === 'uz'
-              ? 'Normal'
-              : 'Normal',
+            ? pick({ uz: 'Prediabet', en: 'Prediabetes', ru: 'Предиабет' })
+            : pick({ uz: 'Normal', en: 'Normal', ru: 'Норма' }),
     },
     {
-      name: 'eGFR (Buyrak)',
+      name: t('secondary.egfrLabel'),
       value: egfr,
       unit: 'mL/min',
       ref: '≥ 90',
       status: egfr < 45 ? 'pathology' : egfr < 90 ? 'caution' : 'normal',
       label:
         egfr < 45
-          ? locale === 'uz'
-            ? 'Pasaygan'
-            : 'Reduced'
+          ? pick({ uz: 'Pasaygan', en: 'Reduced', ru: 'Снижен' })
           : egfr < 90
-            ? locale === 'uz'
-              ? 'Kuzatuv'
-              : 'Mild decline'
-            : locale === 'uz'
-              ? 'Normal'
-              : 'Optimal',
+            ? pick({ uz: 'Kuzatuv', en: 'Mild decline', ru: 'Умеренное снижение' })
+            : pick({ uz: 'Normal', en: 'Optimal', ru: 'Оптимально' }),
     },
     {
-      name: locale === 'uz' ? 'Sistolik qon bosimi' : 'Systolic BP',
+      name: pick({
+        uz: 'Sistolik qon bosimi',
+        en: 'Systolic BP',
+        ru: 'Систолическое АД',
+      }),
       value: systolic,
       unit: 'mmHg',
       ref: '< 120',
       status: systolic >= 140 ? 'pathology' : systolic >= 120 ? 'caution' : 'normal',
       label:
         systolic >= 140
-          ? locale === 'uz'
-            ? 'Gipertenziya'
-            : 'High BP'
+          ? pick({ uz: 'Gipertenziya', en: 'High BP', ru: 'Гипертензия' })
           : systolic >= 120
-            ? locale === 'uz'
-              ? 'Oshgan'
-              : 'Elevated'
-            : locale === 'uz'
-              ? 'Normal'
-              : 'Normal',
+            ? pick({ uz: 'Oshgan', en: 'Elevated', ru: 'Повышенное' })
+            : pick({ uz: 'Normal', en: 'Normal', ru: 'Норма' }),
     },
   ] as const;
 
@@ -105,12 +91,18 @@ export function AnalysisView({ locale }: { locale: Locale }) {
       <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-headline text-[20px] font-bold text-app-text">
-            {locale === 'uz' ? 'Laboratoriya tahlili kalkulyatori' : 'Lab Biomarker Analyzer'}
+            {pick({
+              uz: 'Laboratoriya tahlili kalkulyatori',
+              en: 'Lab Biomarker Analyzer',
+              ru: 'Калькулятор лабораторных показателей',
+            })}
           </h1>
           <p className="text-xs text-app-text-muted">
-            {locale === 'uz'
-              ? "Asosiy biomarker qiymatlarini kiriting va WHO me'yorlari bilan taqqoslang"
-              : 'Adjust biomarker measurements to evaluate against WHO clinical thresholds'}
+            {pick({
+              uz: "Asosiy biomarker qiymatlarini kiriting va WHO me'yorlari bilan taqqoslang",
+              en: 'Adjust biomarker measurements to evaluate against WHO clinical thresholds',
+              ru: 'Измените значения биомаркеров для сравнения с референсами WHO',
+            })}
           </p>
         </div>
       </div>
@@ -118,10 +110,32 @@ export function AnalysisView({ locale }: { locale: Locale }) {
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
         <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-col gap-4">
           {[
-            { label: 'Glyukoza (mmol/L)', val: glucose, set: setGlucose, min: 3, max: 22, step: 0.1 },
+            {
+              label: pick({
+                uz: 'Glyukoza (mmol/L)',
+                en: 'Glucose (mmol/L)',
+                ru: 'Глюкоза (mmol/L)',
+              }),
+              val: glucose,
+              set: setGlucose,
+              min: 3,
+              max: 22,
+              step: 0.1,
+            },
             { label: 'HbA1c (%)', val: hba1c, set: setHba1c, min: 4, max: 14, step: 0.1 },
             { label: 'eGFR (mL/min)', val: egfr, set: setEgfr, min: 15, max: 120, step: 1 },
-            { label: locale === 'uz' ? 'Qon bosimi (mmHg)' : 'Systolic BP (mmHg)', val: systolic, set: setSystolic, min: 90, max: 200, step: 1 },
+            {
+              label: pick({
+                uz: 'Qon bosimi (mmHg)',
+                en: 'Systolic BP (mmHg)',
+                ru: 'Систолическое АД (mmHg)',
+              }),
+              val: systolic,
+              set: setSystolic,
+              min: 90,
+              max: 200,
+              step: 1,
+            },
           ].map((ctrl) => (
             <div key={ctrl.label}>
               <div className="flex justify-between text-xs mb-1">
@@ -147,17 +161,15 @@ export function AnalysisView({ locale }: { locale: Locale }) {
               <thead>
                 <tr className="bg-app-surface-low border-b border-app-border text-xs text-app-secondary-text font-label">
                   <th className="py-3 px-4 font-semibold">
-                    {locale === 'uz' ? 'Biomarker' : 'Biomarker'}
+                    {pick({ uz: 'Biomarker', en: 'Biomarker', ru: 'Биомаркер' })}
                   </th>
                   <th className="py-3 px-4 font-semibold">
-                    {locale === 'uz' ? 'Qiymat' : 'Value'}
+                    {pick({ uz: 'Qiymat', en: 'Value', ru: 'Значение' })}
                   </th>
                   <th className="py-3 px-4 font-semibold">
-                    {locale === 'uz' ? "Me'yor" : 'Reference'}
+                    {pick({ uz: "Me'yor", en: 'Reference', ru: 'Референс' })}
                   </th>
-                  <th className="py-3 px-4 font-semibold">
-                    {locale === 'uz' ? 'Holat' : 'Status'}
-                  </th>
+                  <th className="py-3 px-4 font-semibold">{t('common.status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-app-border/40 text-xs">
@@ -206,6 +218,7 @@ export function HumanTwinView({
   session?: AdminUserSession | null;
   onOpenAdmin?: () => void;
 }) {
+  const { t, pick } = useI18n();
   const [metrics, setMetrics] = useState(() => {
     try {
       const saved = window.localStorage.getItem(TWIN_KEY);
@@ -274,9 +287,15 @@ export function HumanTwinView({
       setTwins((prev) => [{ ...res.item, record_count: 0 }, ...prev]);
       setActiveTwinId(res.item.id);
       setNewTwinName('');
-      setTwinStatus(locale === 'uz' ? 'Shaxsiy egizak profili yaratildi.' : 'Twin profile created.');
+      setTwinStatus(
+        pick({
+          uz: 'Shaxsiy egizak profili yaratildi.',
+          en: 'Twin profile created.',
+          ru: 'Профиль двойника создан.',
+        })
+      );
     } catch (err) {
-      setTwinStatus(err instanceof Error ? err.message : 'Error');
+      setTwinStatus(err instanceof Error ? err.message : t('common.errorGeneric'));
     }
   };
 
@@ -302,7 +321,7 @@ export function HumanTwinView({
       setNewRecValue('');
       setNewRecUnit('');
     } catch (err) {
-      setTwinStatus(err instanceof Error ? err.message : 'Error');
+      setTwinStatus(err instanceof Error ? err.message : t('common.errorGeneric'));
     }
   };
 
@@ -320,34 +339,58 @@ export function HumanTwinView({
 
   const organLoads = [
     {
-      name: { uz: 'Pankreas (Metabolik)', en: 'Pancreas (Metabolic)' },
+      name: {
+        uz: 'Pankreas (Metabolik)',
+        en: 'Pancreas (Metabolic)',
+        ru: 'Поджелудочная железа (метаболизм)',
+      },
       pct: Math.min(95, Math.max(20, Math.round(55 - metrics.steps / 300 + metrics.stress * 4))),
     },
     {
-      name: { uz: 'Yurak-qon tomir', en: 'Cardiovascular' },
+      name: {
+        uz: 'Yurak-qon tomir',
+        en: 'Cardiovascular',
+        ru: 'Сердечно-сосудистая система',
+      },
       pct: Math.min(95, Math.max(18, Math.round(48 - metrics.sleepHours * 2 + metrics.stress * 6))),
     },
     {
-      name: { uz: 'Buyraklar (Gidratatsiya)', en: 'Kidneys (Hydration)' },
+      name: {
+        uz: 'Buyraklar (Gidratatsiya)',
+        en: 'Kidneys (Hydration)',
+        ru: 'Почки (гидратация)',
+      },
       pct: Math.min(95, Math.max(15, Math.round(78 - metrics.waterLiters * 18))),
     },
     {
-      name: { uz: 'Nerv tizimi', en: 'Nervous System' },
+      name: {
+        uz: 'Nerv tizimi',
+        en: 'Nervous System',
+        ru: 'Нервная система',
+      },
       pct: Math.min(95, Math.max(15, Math.round(68 - metrics.sleepHours * 5 + metrics.stress * 5))),
     },
   ];
+
+  const sleepUnit = locale === 'uz' ? ' soat' : locale === 'ru' ? ' ч' : 'h';
 
   return (
     <div className="flex-1 p-4 max-w-[1440px] w-full mx-auto flex flex-col gap-4">
       <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-[20px] font-bold text-app-text">
-            {locale === 'uz' ? 'Inson Egizagi (Shaxsiy Profil)' : 'Personal Human Twin'}
+            {pick({
+              uz: 'Inson Egizagi (Shaxsiy Profil)',
+              en: 'Personal Human Twin',
+              ru: 'Личный цифровой двойник',
+            })}
           </h1>
           <p className="text-xs text-app-text-muted">
-            {locale === 'uz'
-              ? "Shaxsiy kuzatuv yozuvlari ommaviy kasalliklar bazasidan to‘liq ajratilgan va faqat profil egasiga ko‘rinadi."
-              : 'Personal twin records are strictly isolated from the public disease knowledge base and visible only to the authenticated owner.'}
+            {pick({
+              uz: 'Shaxsiy kuzatuv yozuvlari ommaviy kasalliklar bazasidan to‘liq ajratilgan va faqat profil egasiga ko‘rinadi.',
+              en: 'Personal twin records are strictly isolated from the public disease knowledge base and visible only to the authenticated owner.',
+              ru: 'Личные записи строго изолированы от публичной базы заболеваний и доступны только владельцу профиля.',
+            })}
           </p>
         </div>
         {!session && onOpenAdmin && (
@@ -357,21 +400,28 @@ export function HumanTwinView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-app-surface border border-app-border-active text-xs font-semibold text-cyan-accent hover:bg-app-surface-high shrink-0"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span>{locale === 'uz' ? 'Server profiliga kirish' : 'Sign in for private sync'}</span>
+            <span>
+              {pick({
+                uz: 'Server profiliga kirish',
+                en: 'Sign in for private sync',
+                ru: 'Войти для личного профиля',
+              })}
+            </span>
           </button>
         )}
       </div>
 
-      {/* AUTHENTICATED ISOLATED SERVER PROFILES */}
       {session ? (
         <div className="rounded-md bg-app-surface-low border border-cyan-accent/40 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-semibold text-cyan-accent flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5" />
               <span>
-                {locale === 'uz'
-                  ? `Shaxsiy izolyatsiya qilingan egizak (${session.email})`
-                  : `Owner-isolated Twin Profiles (${session.email})`}
+                {pick({
+                  uz: `Shaxsiy izolyatsiya qilingan egizak (${session.email})`,
+                  en: `Owner-isolated Twin Profiles (${session.email})`,
+                  ru: `Изолированный профиль двойника (${session.email})`,
+                })}
               </span>
             </div>
             {twinStatus && <span className="text-[11px] text-normal-bright">{twinStatus}</span>}
@@ -382,7 +432,11 @@ export function HumanTwinView({
               type="text"
               value={newTwinName}
               onChange={(e) => setNewTwinName(e.target.value)}
-              placeholder={locale === 'uz' ? 'Yangi egizak profil nomi...' : 'New twin profile label...'}
+              placeholder={pick({
+                uz: 'Yangi egizak profil nomi...',
+                en: 'New twin profile label...',
+                ru: 'Название нового профиля...',
+              })}
               className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
             />
             <button
@@ -391,7 +445,7 @@ export function HumanTwinView({
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-electric-blue text-[#060E1F] text-xs font-semibold"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{locale === 'uz' ? 'Yaratish' : 'Create'}</span>
+              <span>{t('common.create')}</span>
             </button>
 
             {twins.length > 0 && (
@@ -400,9 +454,9 @@ export function HumanTwinView({
                 onChange={(e) => setActiveTwinId(e.target.value)}
                 className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text ml-auto"
               >
-                {twins.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.display_label}
+                {twins.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.display_label}
                   </option>
                 ))}
               </select>
@@ -416,21 +470,25 @@ export function HumanTwinView({
                   type="text"
                   value={newRecLabel}
                   onChange={(e) => setNewRecLabel(e.target.value)}
-                  placeholder={locale === 'uz' ? 'Ko‘rsatkich (masalan: HbA1c, Pulse)' : 'Metric label (e.g., HbA1c)'}
+                  placeholder={pick({
+                    uz: 'Ko‘rsatkich (masalan: HbA1c, Pulse)',
+                    en: 'Metric label (e.g., HbA1c)',
+                    ru: 'Показатель (например: HbA1c)',
+                  })}
                   className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
                 />
                 <input
                   type="text"
                   value={newRecValue}
                   onChange={(e) => setNewRecValue(e.target.value)}
-                  placeholder={locale === 'uz' ? 'Qiymat' : 'Value'}
+                  placeholder={pick({ uz: 'Qiymat', en: 'Value', ru: 'Значение' })}
                   className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
                 />
                 <input
                   type="text"
                   value={newRecUnit}
                   onChange={(e) => setNewRecUnit(e.target.value)}
-                  placeholder={locale === 'uz' ? 'Birlik' : 'Unit'}
+                  placeholder={pick({ uz: 'Birlik', en: 'Unit', ru: 'Единица' })}
                   className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
                 />
                 <button
@@ -438,12 +496,16 @@ export function HumanTwinView({
                   onClick={handleAddRecord}
                   className="px-3 py-1.5 rounded bg-app-surface border border-app-border-active text-xs font-semibold text-cyan-accent"
                 >
-                  {locale === 'uz' ? 'Qo‘shish' : 'Log'}
+                  {t('common.add')}
                 </button>
               </div>
               {records.length === 0 ? (
                 <p className="text-xs text-app-text-muted">
-                  {locale === 'uz' ? 'Hozircha shaxsiy kuzatuv yozuvlari yo‘q.' : 'No personal records logged yet.'}
+                  {pick({
+                    uz: 'Hozircha shaxsiy kuzatuv yozuvlari yo‘q.',
+                    en: 'No personal records logged yet.',
+                    ru: 'Личные наблюдения пока не добавлены.',
+                  })}
                 </p>
               ) : (
                 <ul className="divide-y divide-app-border/50 text-xs">
@@ -454,13 +516,15 @@ export function HumanTwinView({
                         <span className="font-mono text-cyan-accent">
                           {r.numeric_value !== null ? r.numeric_value : r.value_text} {r.unit || ''}
                         </span>
-                        <span className="text-[11px] text-app-text-muted ml-2 font-mono">{r.recorded_at}</span>
+                        <span className="text-[11px] text-app-text-muted ml-2 font-mono">
+                          {r.recorded_at}
+                        </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleDeleteRecord(r.id)}
                         className="text-pathology-bright hover:opacity-80"
-                        aria-label="Delete"
+                        aria-label={t('secondary.deleteLabel')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -473,19 +537,49 @@ export function HumanTwinView({
         </div>
       ) : (
         <div className="rounded bg-app-surface border border-app-border/70 px-3.5 py-2 text-xs text-app-text-muted">
-          {locale === 'uz'
-            ? "Quyidagi slayderlar faqat brauzerda mahalliy ko‘rish uchun ishlaydi (ommaviy bazaga yozilmaydi). Serverda shaxsiy himoyalangan egizak yaratish uchun tizimga kiring."
-            : 'The sliders below run as a local browser preview only (never saved to the public KB). Sign in to create a server-isolated Personal Human Twin.'}
+          {pick({
+            uz: 'Quyidagi slayderlar faqat brauzerda mahalliy ko‘rish uchun ishlaydi (ommaviy bazaga yozilmaydi). Serverda shaxsiy himoyalangan egizak yaratish uchun tizimga kiring.',
+            en: 'The sliders below run as a local browser preview only (never saved to the public KB). Sign in to create a server-isolated Personal Human Twin.',
+            ru: 'Ползунки ниже работают только локально в браузере (не сохраняются в публичной базе). Войдите, чтобы создать защищённый серверный профиль.',
+          })}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
         <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-col gap-4">
           {[
-            { key: 'sleepHours', label: locale === 'uz' ? 'Uyqu davomiyligi' : 'Sleep Duration', min: 4, max: 10, step: 0.5, unit: 'h' },
-            { key: 'waterLiters', label: locale === 'uz' ? 'Suv isteʼmoli' : 'Hydration', min: 0.5, max: 4, step: 0.1, unit: 'L' },
-            { key: 'steps', label: locale === 'uz' ? 'Kunlik qadamlar' : 'Daily Steps', min: 1000, max: 15000, step: 500, unit: '' },
-            { key: 'stress', label: locale === 'uz' ? 'Stress darajasi' : 'Stress Index', min: 1, max: 10, step: 1, unit: '/10' },
+            {
+              key: 'sleepHours',
+              label: pick({ uz: 'Uyqu davomiyligi', en: 'Sleep Duration', ru: 'Продолжительность сна' }),
+              min: 4,
+              max: 10,
+              step: 0.5,
+              unit: sleepUnit,
+            },
+            {
+              key: 'waterLiters',
+              label: pick({ uz: 'Suv isteʼmoli', en: 'Hydration', ru: 'Потребление воды' }),
+              min: 0.5,
+              max: 4,
+              step: 0.1,
+              unit: ' L',
+            },
+            {
+              key: 'steps',
+              label: pick({ uz: 'Kunlik qadamlar', en: 'Daily Steps', ru: 'Шаги в день' }),
+              min: 1000,
+              max: 15000,
+              step: 500,
+              unit: '',
+            },
+            {
+              key: 'stress',
+              label: pick({ uz: 'Stress darajasi', en: 'Stress Index', ru: 'Уровень стресса' }),
+              min: 1,
+              max: 10,
+              step: 1,
+              unit: '/10',
+            },
           ].map((item) => (
             <div key={item.key}>
               <div className="flex justify-between text-xs mb-1">
@@ -534,7 +628,7 @@ export function HumanTwinView({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-headline text-sm font-semibold text-app-text">
-                    {org.name[locale]}
+                    {pick(org.name)}
                   </span>
                   <span className={`font-mono text-sm font-semibold tabular-nums ${textTone}`}>
                     {org.pct}%
@@ -548,16 +642,22 @@ export function HumanTwinView({
                 </div>
                 <span className="text-xs text-app-text-muted">
                   {org.pct > 70
-                    ? locale === 'uz'
-                      ? 'Yuqori fiziologik yuklama'
-                      : 'High physiological load'
+                    ? pick({
+                        uz: 'Yuqori fiziologik yuklama',
+                        en: 'High physiological load',
+                        ru: 'Высокая физиологическая нагрузка',
+                      })
                     : org.pct > 45
-                      ? locale === 'uz'
-                        ? "O'rtacha muvozanat"
-                        : 'Moderate balance'
-                      : locale === 'uz'
-                        ? 'Optimal tiklanish'
-                        : 'Optimal recovery'}
+                      ? pick({
+                          uz: "O'rtacha muvozanat",
+                          en: 'Moderate balance',
+                          ru: 'Умеренный баланс',
+                        })
+                      : pick({
+                          uz: 'Optimal tiklanish',
+                          en: 'Optimal recovery',
+                          ru: 'Оптимальное восстановление',
+                        })}
                 </span>
               </div>
             );
@@ -569,7 +669,8 @@ export function HumanTwinView({
 }
 
 /* ---------------- TA'LIM / EDUCATION QUIZ ---------------- */
-export function EducationView({ locale }: { locale: Locale }) {
+export function EducationView({ locale: _locale }: { locale: Locale }) {
+  const { pick } = useI18n();
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -604,12 +705,18 @@ export function EducationView({ locale }: { locale: Locale }) {
       <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-[20px] font-bold text-app-text">
-            {locale === 'uz' ? "Ta'lim va bilimlarni tekshirish" : 'Biomedical Knowledge Check'}
+            {pick({
+              uz: "Ta'lim va bilimlarni tekshirish",
+              en: 'Biomedical Knowledge Check',
+              ru: 'Проверка биомедицинских знаний',
+            })}
           </h1>
           <p className="text-xs text-app-text-muted">
-            {locale === 'uz'
-              ? 'Anatomiya va endokrinologiya bo‘yicha qisqa klinik test'
-              : 'Short clinical recall check across anatomy and endocrinology'}
+            {pick({
+              uz: 'Anatomiya va endokrinologiya bo‘yicha qisqa klinik test',
+              en: 'Short clinical recall check across anatomy and endocrinology',
+              ru: 'Короткий тест по анатомии и эндокринологии',
+            })}
           </p>
         </div>
         <span className="font-mono text-xs text-app-secondary-text tabular-nums">
@@ -623,9 +730,11 @@ export function EducationView({ locale }: { locale: Locale }) {
             {score} / {QUIZ_QUESTIONS.length}
           </div>
           <p className="text-sm text-app-text-muted">
-            {locale === 'uz'
-              ? 'Natijangiz qayd etildi. Qayta urinib bilimlaringizni mustahkamlang.'
-              : 'Quiz complete. Retry anytime to reinforce clinical concepts.'}
+            {pick({
+              uz: 'Natijangiz qayd etildi. Qayta urinib bilimlaringizni mustahkamlang.',
+              en: 'Quiz complete. Retry anytime to reinforce clinical concepts.',
+              ru: 'Тест завершён. Пройдите повторно для закрепления материала.',
+            })}
           </p>
           <button
             type="button"
@@ -633,13 +742,15 @@ export function EducationView({ locale }: { locale: Locale }) {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-electric-blue text-[#060E1F] text-xs font-semibold"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>{locale === 'uz' ? 'Qayta boshlash' : 'Restart Quiz'}</span>
+            <span>
+              {pick({ uz: 'Qayta boshlash', en: 'Restart Quiz', ru: 'Начать заново' })}
+            </span>
           </button>
         </div>
       ) : (
         <div className="rounded-md bg-app-surface-low border border-app-border p-5 flex flex-col gap-4">
           <h2 className="font-headline text-base font-semibold text-app-text leading-snug">
-            {q.question[locale]}
+            {pick(q.question)}
           </h2>
 
           <div className="grid grid-cols-1 gap-2">
@@ -649,10 +760,8 @@ export function EducationView({ locale }: { locale: Locale }) {
               let classes =
                 'bg-app-surface border-app-border text-app-text hover:border-app-border-active';
               if (selected !== null) {
-                if (isCorrect)
-                  classes = 'bg-normal/20 border-normal-bright text-app-text';
-                else if (isChosen)
-                  classes = 'bg-pathology/20 border-pathology-bright text-app-text';
+                if (isCorrect) classes = 'bg-normal/20 border-normal-bright text-app-text';
+                else if (isChosen) classes = 'bg-pathology/20 border-pathology-bright text-app-text';
               }
               return (
                 <button
@@ -661,7 +770,7 @@ export function EducationView({ locale }: { locale: Locale }) {
                   onClick={() => handleAnswer(optIdx)}
                   className={`p-3 rounded border text-left text-xs font-medium flex items-center justify-between transition-colors ${classes}`}
                 >
-                  <span>{opt[locale]}</span>
+                  <span>{pick(opt)}</span>
                   {selected !== null && isCorrect && (
                     <CheckCircle2 className="w-4 h-4 text-normal-bright shrink-0" />
                   )}
@@ -676,7 +785,7 @@ export function EducationView({ locale }: { locale: Locale }) {
           {selected !== null && (
             <div className="pt-3 border-t border-app-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-xs text-app-text-muted leading-relaxed">
-                {q.explanation[locale]}
+                {pick(q.explanation)}
               </p>
               <button
                 type="button"
@@ -684,12 +793,8 @@ export function EducationView({ locale }: { locale: Locale }) {
                 className="shrink-0 px-4 py-2 rounded bg-electric-blue text-[#060E1F] text-xs font-semibold whitespace-nowrap"
               >
                 {idx + 1 < QUIZ_QUESTIONS.length
-                  ? locale === 'uz'
-                    ? 'Keyingi savol'
-                    : 'Next Question'
-                  : locale === 'uz'
-                    ? 'Natijani ko‘rish'
-                    : 'See Score'}
+                  ? pick({ uz: 'Keyingi savol', en: 'Next Question', ru: 'Следующий вопрос' })
+                  : pick({ uz: 'Natijani ko‘rish', en: 'See Score', ru: 'Показать результат' })}
               </button>
             </div>
           )}
@@ -716,12 +821,13 @@ interface LiveSourceRecord {
 }
 
 export function EvidenceView({
-  locale,
+  locale: _locale,
   initialFilter = '',
 }: {
   locale: Locale;
   initialFilter?: string;
 }) {
+  const { t, pick, statusLabel } = useI18n();
   const [verif, setVerif] = useState<'all' | 'verified' | 'disputed' | 'outdated' | 'unreviewed'>('all');
   const [query, setQuery] = useState(initialFilter);
   const [records, setRecords] = useState<LiveSourceRecord[]>([]);
@@ -750,12 +856,18 @@ export function EvidenceView({
       <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-[20px] font-bold text-app-text">
-            {locale === 'uz' ? "Ma'lumotlar va ilmiy dalillar markazi" : 'Evidence & Citation Hub'}
+            {pick({
+              uz: "Ma'lumotlar va ilmiy dalillar markazi",
+              en: 'Evidence & Citation Hub',
+              ru: 'Центр научных источников и доказательств',
+            })}
           </h1>
           <p className="text-xs text-app-text-muted">
-            {locale === 'uz'
-              ? "SQLite ilmiy manbalar reestridan jonli ma'lumotlar"
-              : 'Live registry of verified peer-reviewed publications, ontologies, and clinical guidelines'}
+            {pick({
+              uz: "SQLite ilmiy manbalar reestridan jonli ma'lumotlar",
+              en: 'Live registry of verified peer-reviewed publications, ontologies, and clinical guidelines',
+              ru: 'Живой реестр рецензируемых публикаций, онтологий и клинических руководств из SQLite',
+            })}
           </p>
         </div>
 
@@ -764,29 +876,26 @@ export function EvidenceView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={locale === 'uz' ? 'Manba yoki PMID qidirish...' : 'Search source or PMID...'}
+            placeholder={pick({
+              uz: 'Manba yoki PMID qidirish...',
+              en: 'Search source or PMID...',
+              ru: 'Поиск источника или PMID...',
+            })}
             className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text placeholder:text-app-text-muted focus:border-app-border-active focus:outline-none w-52"
           />
           <div className="flex items-center gap-1 p-1 rounded bg-app-surface-lowest border border-app-border">
-            {(
-              [
-                { id: 'all', uz: 'Barchasi', en: 'All' },
-                { id: 'verified', uz: 'Tasdiqlangan', en: 'Verified' },
-                { id: 'disputed', uz: 'Bahsli', en: 'Disputed' },
-                { id: 'unreviewed', uz: 'Ko‘rilmagan', en: 'Unreviewed' },
-              ] as const
-            ).map((btn) => (
+            {(['all', 'verified', 'disputed', 'unreviewed'] as const).map((id) => (
               <button
-                key={btn.id}
+                key={id}
                 type="button"
-                onClick={() => setVerif(btn.id)}
+                onClick={() => setVerif(id)}
                 className={`px-2.5 py-1 rounded-sm text-xs font-semibold font-label whitespace-nowrap ${
-                  verif === btn.id
+                  verif === id
                     ? 'bg-electric-blue text-[#060E1F]'
                     : 'text-app-text-muted hover:text-app-text'
                 }`}
               >
-                {btn[locale]}
+                {id === 'all' ? t('common.all') : statusLabel('ver', id)}
               </button>
             ))}
           </div>
@@ -795,7 +904,11 @@ export function EvidenceView({
 
       {loading && records.length === 0 ? (
         <div className="p-8 text-center text-xs text-app-text-muted">
-          {locale === 'uz' ? 'Ilmiy manbalar yuklanmoqda...' : 'Loading scientific sources...'}
+          {pick({
+            uz: 'Ilmiy manbalar yuklanmoqda...',
+            en: 'Loading scientific sources...',
+            ru: 'Загрузка научных источников...',
+          })}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -806,7 +919,8 @@ export function EvidenceView({
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-mono text-app-secondary-text">
-                  {rec.identifier_type}{rec.identifier_value ? `: ${rec.identifier_value}` : ''}
+                  {rec.identifier_type}
+                  {rec.identifier_value ? `: ${rec.identifier_value}` : ''}
                 </span>
                 <span
                   className={`font-semibold font-label ${
@@ -817,7 +931,7 @@ export function EvidenceView({
                         : 'text-cyan-accent'
                   }`}
                 >
-                  {rec.verification_status}
+                  {statusLabel('ver', rec.verification_status)}
                 </span>
               </div>
               <h2 className="font-headline text-sm font-semibold text-app-text">
@@ -831,7 +945,7 @@ export function EvidenceView({
               <div className="mt-auto pt-2 border-t border-app-border/50 flex items-center justify-between text-[11px] text-app-text-muted">
                 <span className="inline-flex items-center gap-1">
                   <BookOpen className="w-3.5 h-3.5 text-app-secondary-text" />
-                  {rec.journal_or_source} ({rec.publication_year || 'n.d.'})
+                  {rec.journal_or_source} ({rec.publication_year || t('common.yearMissing')})
                 </span>
                 {rec.url ? (
                   <a
@@ -840,18 +954,24 @@ export function EvidenceView({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-cyan-accent hover:underline"
                   >
-                    <span>{rec.evidence_quality}</span>
+                    <span>{statusLabel('ev', rec.evidence_quality)}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 ) : (
-                  <span className="text-app-secondary-text">{rec.evidence_quality}</span>
+                  <span className="text-app-secondary-text">
+                    {statusLabel('ev', rec.evidence_quality)}
+                  </span>
                 )}
               </div>
             </article>
           ))}
           {records.length === 0 && (
             <div className="col-span-full p-8 text-center text-xs text-app-text-muted rounded-md border border-dashed border-app-border">
-              {locale === 'uz' ? 'Mos ilmiy manba topilmadi.' : 'No matching citations found.'}
+              {pick({
+                uz: 'Mos ilmiy manba topilmadi.',
+                en: 'No matching citations found.',
+                ru: 'Подходящие источники не найдены.',
+              })}
             </div>
           )}
         </div>
@@ -859,4 +979,3 @@ export function EvidenceView({
     </div>
   );
 }
-

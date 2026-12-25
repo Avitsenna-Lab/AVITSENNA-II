@@ -1,4 +1,5 @@
 export type RouteId =
+  | 'home'
   | 'anatomy'
   | 'diseases'
   | 'biological-search'
@@ -9,13 +10,17 @@ export type RouteId =
   | 'human-twin'
   | 'education'
   | 'data'
+  | 'about'
   | 'support';
 
-export type Locale = 'uz' | 'en';
+export type Locale = 'uz' | 'en' | 'ru';
+
+export type AudienceLevel = 'general' | 'student' | 'clinician' | 'researcher';
 
 export type LocalizedText = {
   uz: string;
   en: string;
+  ru?: string;
 };
 
 export type AnatomyLayer = 'organs' | 'vessels' | 'nerves';

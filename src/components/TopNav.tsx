@@ -11,18 +11,14 @@ import {
   Menu,
   Shield,
 } from 'lucide-react';
-import { Locale, RouteId } from '../types';
-import {
-  NAV_ITEMS,
-  ORGANS,
-} from '../data/biomedicalData';
+import { RouteId } from '../types';
+import { ORGANS } from '../data/biomedicalData';
+import { SUPPORTED_LOCALES, useI18n, type I18nKey } from '../i18n';
 
 interface TopNavProps {
   activeRoute: RouteId;
   onNavigate: (route: RouteId) => void;
   onOpenAdmin: () => void;
-  locale: Locale;
-  onToggleLocale: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
   bookmarks: string[];
@@ -39,12 +35,26 @@ interface SearchHit {
   action: () => void;
 }
 
+const PRIMARY_NAV: Array<{
+  id: RouteId;
+  labelKey: I18nKey;
+  matchRoutes?: RouteId[];
+}> = [
+  { id: 'home', labelKey: 'nav.home' },
+  { id: 'diseases', labelKey: 'nav.diseases' },
+  { id: 'anatomy', labelKey: 'nav.anatomy' },
+  { id: 'biological-search', labelKey: 'nav.biology', matchRoutes: ['biological-search', 'simulation'] },
+  { id: 'clinical-data', labelKey: 'nav.clinical', matchRoutes: ['clinical-data', 'analysis'] },
+  { id: 'data', labelKey: 'nav.sources' },
+  { id: 'research', labelKey: 'nav.research', matchRoutes: ['research', 'human-twin', 'education'] },
+  { id: 'about', labelKey: 'nav.about' },
+  { id: 'support', labelKey: 'nav.support' },
+];
+
 export function TopNav({
   activeRoute,
   onNavigate,
   onOpenAdmin,
-  locale,
-  onToggleLocale,
   isDark,
   onToggleTheme,
   bookmarks,
@@ -52,6 +62,7 @@ export function TopNav({
   onQuickJumpDisease,
   onQuickJumpScenario,
 }: TopNavProps) {
+  const { locale, setLocale, t, pick, statusLabel } = useI18n();
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -96,7 +107,7 @@ export function TopNav({
               id: `disease-${d.id}`,
               type: 'disease',
               title: locale === 'uz' && d.official_name_uz ? d.official_name_uz : d.official_name,
-              subtitle: `${locale === 'uz' ? 'Kasallik' : 'Disease'}${d.icd10_code ? ` · ${d.icd10_code}` : ''}`,
+              subtitle: `${t('search.diseaseSub')}${d.icd10_code ? ` · ${d.icd10_code}` : ''}`,
               action: () => onQuickJumpDisease(d.id),
             });
           }
@@ -110,7 +121,7 @@ export function TopNav({
               id: `ent-${ent.id}`,
               type: 'pathway',
               title: locale === 'uz' && ent.name_uz ? ent.name_uz : ent.name,
-              subtitle: `${ent.entity_type} · ${locale === 'uz' ? 'Daraxt' : 'Graph'}`,
+              subtitle: `${statusLabel('entity', ent.entity_type)} · ${t('search.entitySub')}`,
               action: () => onQuickJumpScenario(ent.id),
             });
           }
@@ -124,7 +135,7 @@ export function TopNav({
       window.clearTimeout(timer);
       ctrl.abort();
     };
-  }, [query, locale, onQuickJumpDisease, onQuickJumpScenario]);
+  }, [query, locale, onQuickJumpDisease, onQuickJumpScenario, t, statusLabel]);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -132,7 +143,7 @@ export function TopNav({
     const results: SearchHit[] = [];
 
     Object.values(ORGANS).forEach((organ) => {
-      const title = organ.name[locale];
+      const title = pick(organ.name);
       if (
         title.toLowerCase().includes(q) ||
         organ.latinName.toLowerCase().includes(q) ||
@@ -142,80 +153,75 @@ export function TopNav({
           id: `organ-${organ.id}`,
           type: 'organ',
           title,
-          subtitle: locale === 'uz' ? 'Anatomiya · Organ' : 'Anatomy · Organ',
+          subtitle: t('search.organSub'),
           action: () => onQuickJumpOrgan(organ.id),
         });
       }
     });
 
     return [...results.slice(0, 3), ...apiHits].slice(0, 8);
-  }, [query, locale, apiHits, onQuickJumpOrgan]);
+  }, [query, apiHits, onQuickJumpOrgan, pick, t]);
 
   const placeholder =
-    activeRoute === 'biological-search'
-      ? locale === 'uz'
-        ? 'Biomarker, mexanizm...'
-        : 'Biomarker, pathway...'
+    activeRoute === 'biological-search' || activeRoute === 'simulation'
+      ? t('nav.searchPlaceholder.biology')
       : activeRoute === 'diseases'
-        ? locale === 'uz'
-          ? 'Kasallik, organ...'
-          : 'Disease, organ...'
-        : locale === 'uz'
-          ? 'Organ, kasallik...'
-          : 'Organ, disease...';
+        ? t('nav.searchPlaceholder.disease')
+        : t('nav.searchPlaceholder.default');
+
+  const isNavActive = (item: (typeof PRIMARY_NAV)[number]) =>
+    item.id === activeRoute || (item.matchRoutes ? item.matchRoutes.includes(activeRoute) : false);
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-app-surface-lowest/95 backdrop-blur-md border-b border-app-border px-4 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 h-16 bg-app-surface-lowest/95 backdrop-blur-md border-b border-app-border px-3 sm:px-4 flex items-center justify-between gap-2.5">
       {/* BRAND LOCKUP */}
       <button
         type="button"
-        onClick={() => onNavigate('anatomy')}
-        className="flex items-center gap-2.5 shrink-0 text-left group"
+        onClick={() => onNavigate('home')}
+        className="flex items-center gap-2 shrink-0 text-left group"
       >
         <div className="w-8 h-8 rounded bg-app-surface border border-app-border-active flex items-center justify-center text-cyan-accent transition-transform duration-150 group-hover:scale-105">
           <Brain className="w-4.5 h-4.5" aria-hidden="true" />
         </div>
         <div className="leading-tight">
-          <div className="font-headline text-[15px] font-bold text-app-text tracking-tight whitespace-nowrap">
+          <div className="font-headline text-[14px] font-bold text-app-text tracking-tight whitespace-nowrap">
             AVITSENNA II
           </div>
-          <div className="hidden sm:block text-[11px] text-app-text-muted whitespace-nowrap">
-            {locale === 'uz'
-              ? 'Inson biologiyasi — bitta tizimda.'
-              : 'Human biology — in one system.'}
+          <div className="hidden 2xl:block text-[10px] text-app-text-muted whitespace-nowrap">
+            {t('brand.tagline')}
           </div>
         </div>
       </button>
 
-      {/* DESKTOP PRIMARY NAVIGATION */}
+      {/* DESKTOP PRIMARY NAVIGATION (9 logical sections) */}
       <nav
-        aria-label={locale === 'uz' ? "Asosiy bo'limlar" : 'Main sections'}
-        className="hidden xl:flex items-center gap-1 overflow-x-auto no-scrollbar"
+        aria-label={t('nav.mainSections')}
+        className="hidden xl:flex items-center gap-0.5 overflow-x-auto no-scrollbar min-w-0"
       >
-        {NAV_ITEMS.map((item) => {
-          const active = activeRoute === item.id;
+        {PRIMARY_NAV.map((item) => {
+          const active = isNavActive(item);
           return (
             <button
               key={item.id}
               type="button"
               aria-current={active ? 'page' : undefined}
               onClick={() => onNavigate(item.id)}
-              className={`px-2.5 py-1.5 rounded text-[13px] font-semibold font-label whitespace-nowrap shrink-0 transition-colors duration-150 ${
+              className={`px-2 py-1.5 rounded text-[12px] font-semibold font-label whitespace-nowrap shrink-0 transition-colors duration-150 ${
                 active
                   ? 'bg-electric-blue text-[#060E1F]'
                   : 'text-app-text-muted hover:text-app-text hover:bg-app-surface'
               }`}
             >
-              {item.label[locale]}
+              {t(item.labelKey)}
             </button>
           );
         })}
       </nav>
 
       {/* RIGHT UTILITY CONTROLS */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         {/* Global Search */}
-        <div ref={searchRef} className="relative hidden md:block w-44 2xl:w-52">
+        <div ref={searchRef} className="relative hidden md:block w-40 2xl:w-48">
           <Search
             className="w-3.5 h-3.5 text-app-text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
@@ -225,18 +231,16 @@ export function TopNav({
             value={query}
             onFocus={() => setSearchFocused(true)}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label={locale === 'uz' ? 'Umumiy qidiruv' : 'Global search'}
+            aria-label={t('nav.globalSearch')}
             placeholder={placeholder}
-            className="w-full pl-8 pr-3 py-1.5 rounded-full bg-app-surface-low border border-app-border text-xs text-app-text placeholder:text-app-text-muted focus:border-app-border-active focus:outline-none transition-colors"
+            className="w-full pl-8 pr-2.5 py-1.5 rounded-full bg-app-surface-low border border-app-border text-xs text-app-text placeholder:text-app-text-muted focus:border-app-border-active focus:outline-none transition-colors"
           />
 
           {searchFocused && query.trim().length > 0 && (
             <div className="absolute right-0 mt-2 w-72 rounded-md bg-app-surface-low border border-app-border-active shadow-xl overflow-hidden z-50">
               {searchResults.length === 0 ? (
                 <div className="px-3 py-3 text-xs text-app-text-muted">
-                  {locale === 'uz'
-                    ? 'Natija topilmadi'
-                    : 'No matching entries found'}
+                  {t('common.noResults')}
                 </div>
               ) : (
                 <ul className="divide-y divide-app-border/40">
@@ -269,21 +273,37 @@ export function TopNav({
           )}
         </div>
 
-        {/* Language Toggle */}
-        <button
-          type="button"
-          onClick={onToggleLocale}
-          aria-label={locale === 'uz' ? 'Tilni tanlash' : 'Switch language'}
-          className="px-2.5 py-1.5 rounded bg-app-surface-low border border-app-border text-app-text hover:border-app-border-active text-xs font-semibold font-label whitespace-nowrap shrink-0 transition-colors"
+        {/* Language Switcher UZ | EN | RU */}
+        <div
+          role="group"
+          aria-label={t('nav.language')}
+          className="inline-flex items-center rounded border border-app-border bg-app-surface-low p-0.5 shrink-0"
         >
-          {locale.toUpperCase()}
-        </button>
+          {SUPPORTED_LOCALES.map((code) => {
+            const active = locale === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLocale(code)}
+                aria-pressed={active}
+                className={`px-1.5 py-1 rounded text-[11px] font-mono font-semibold uppercase leading-none transition-colors ${
+                  active
+                    ? 'bg-electric-blue text-[#060E1F]'
+                    : 'text-app-text-muted hover:text-app-text'
+                }`}
+              >
+                {code}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Theme Toggle */}
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label={locale === 'uz' ? 'Mavzu sozlamalari' : 'Toggle theme'}
+          aria-label={t('nav.theme')}
           className="inline-flex items-center justify-center w-8 h-8 rounded bg-app-surface-low border border-app-border text-app-secondary-text hover:border-app-border-active transition-colors shrink-0"
         >
           {isDark ? (
@@ -297,11 +317,11 @@ export function TopNav({
         <button
           type="button"
           onClick={onOpenAdmin}
-          aria-label={locale === 'uz' ? 'Admin panel' : 'Admin CMS'}
+          aria-label={t('nav.adminCms')}
           className="hidden sm:inline-flex items-center gap-1 px-2.5 h-8 rounded bg-app-surface-low border border-app-border-active/70 text-cyan-accent hover:bg-app-surface text-xs font-semibold font-label whitespace-nowrap shrink-0 transition-colors"
         >
           <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Admin</span>
+          <span>{t('nav.admin')}</span>
         </button>
 
         {/* Profile / Bookmarks Popover */}
@@ -309,7 +329,7 @@ export function TopNav({
           <button
             type="button"
             onClick={() => setProfileOpen((v) => !v)}
-            aria-label={locale === 'uz' ? 'Foydalanuvchi profili' : 'User profile'}
+            aria-label={t('nav.profile')}
             className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-app-surface border border-app-border-active text-app-text hover:bg-app-surface-high transition-colors shrink-0"
           >
             <User className="w-4 h-4" aria-hidden="true" />
@@ -320,10 +340,10 @@ export function TopNav({
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-app-border/60">
                 <div>
                   <div className="text-xs font-semibold text-app-text">
-                    {locale === 'uz' ? 'Tadqiqotchi profili' : 'Researcher Profile'}
+                    {t('nav.researcherProfile')}
                   </div>
                   <div className="text-[11px] text-app-text-muted">
-                    {locale === 'uz' ? 'Saqlangan yozuvlar' : 'Saved bookmarks'}:{' '}
+                    {t('nav.savedBookmarks')}:{' '}
                     <span className="font-mono tabular-nums">{bookmarks.length}</span>
                   </div>
                 </div>
@@ -331,16 +351,14 @@ export function TopNav({
                   type="button"
                   onClick={() => setProfileOpen(false)}
                   className="text-app-text-muted hover:text-app-text"
-                  aria-label={locale === 'uz' ? 'Yopish' : 'Close'}
+                  aria-label={t('common.close')}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
               {bookmarks.length === 0 ? (
                 <p className="text-[11px] text-app-text-muted py-1">
-                  {locale === 'uz'
-                    ? "Organ yoki kasalliklarni tez ochish uchun xatcho'p qo'shing."
-                    : 'Bookmark organs or diseases for quick access.'}
+                  {t('nav.bookmarkHint')}
                 </p>
               ) : (
                 <ul className="space-y-1">
@@ -363,22 +381,18 @@ export function TopNav({
         <button
           type="button"
           onClick={() => setMobileMenuOpen((v) => !v)}
-          aria-label={locale === 'uz' ? 'Menyu' : 'Menu'}
+          aria-label={t('nav.menu')}
           className="xl:hidden inline-flex items-center justify-center w-8 h-8 rounded bg-app-surface-low border border-app-border text-app-text"
         >
-          {mobileMenuOpen ? (
-            <X className="w-4 h-4" />
-          ) : (
-            <Menu className="w-4 h-4" />
-          )}
+          {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
         </button>
       </div>
 
       {/* MOBILE / TABLET DRAWER MENU */}
       {mobileMenuOpen && (
-        <div className="xl:hidden absolute top-16 left-0 right-0 bg-app-surface-lowest border-b border-app-border p-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 shadow-xl z-40">
-          {NAV_ITEMS.map((item) => {
-            const active = activeRoute === item.id;
+        <div className="xl:hidden absolute top-16 left-0 right-0 bg-app-surface-lowest border-b border-app-border p-3 grid grid-cols-2 sm:grid-cols-3 gap-1.5 shadow-xl z-40">
+          {PRIMARY_NAV.map((item) => {
+            const active = isNavActive(item);
             return (
               <button
                 key={item.id}
@@ -393,7 +407,7 @@ export function TopNav({
                     : 'bg-app-surface-low text-app-text-muted hover:text-app-text'
                 }`}
               >
-                {item.label[locale]}
+                {t(item.labelKey)}
               </button>
             );
           })}
@@ -406,7 +420,7 @@ export function TopNav({
             className="px-3 py-2 rounded text-xs font-semibold font-label text-left bg-app-surface-low border border-app-border-active/70 text-cyan-accent flex items-center gap-1.5"
           >
             <Shield className="w-3.5 h-3.5" />
-            <span>Admin CMS</span>
+            <span>{t('nav.adminCms')}</span>
           </button>
         </div>
       )}

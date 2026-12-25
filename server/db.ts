@@ -562,6 +562,68 @@ export function runMigrations(db: DatabaseSync) {
         CREATE INDEX IF NOT EXISTS idx_implog_ont ON import_logs(ontology_version_id);
       `,
     },
+    {
+      version: 4,
+      name: 'reconcile_scientific_source_verification',
+      sql: `
+        -- Downgrade unconfirmable or mismatched seeded citations identified during live audit (2026-12-25)
+        UPDATE scientific_sources
+        SET verification_status = 'unreviewed',
+            evidence_quality = 'unassessed',
+            attribution = 'Nature Reviews Endocrinology (unverified DOI)',
+            limitations = 'AUDIT FLAG (2026-12-25): Crossref API returned HTTP 404 (Resource not found) for DOI 10.1038/s41574-025-01024. Manual bibliographic verification required. Original note: Heterogeneity across Type 2 diabetes subphenotypes.',
+            updated_at = datetime('now')
+        WHERE id = 'src-nature-beta-2025' AND identifier_value = '10.1038/s41574-025-01024';
+
+        UPDATE scientific_sources
+        SET verification_status = 'disputed',
+            evidence_quality = 'unassessed',
+            identifier_value = NULL,
+            url = NULL,
+            attribution = 'NLM PubMed (mismatched PMID cleared)',
+            limitations = 'AUDIT FLAG (2026-12-25): Previously linked PMID 38491022 resolves to an unrelated chemistry article ("Mechanistic insight into the competition between interfacial and bulk reactions in microdroplets through N(2)O(5) ammonolysis and hydrolysis", Nat Commun 2024, Fang YG et al.). Identifier cleared pending valid biomedical citation. Original note: Observational cohort design; reverse causality cannot be fully excluded.',
+            updated_at = datetime('now')
+        WHERE id = 'src-pubmed-hyperinsulinemia' AND identifier_value = '38491022';
+
+        UPDATE scientific_sources
+        SET verification_status = 'unreviewed',
+            evidence_quality = 'unassessed',
+            attribution = 'StatPearls / NCBI Bookshelf (manual check pending)',
+            limitations = 'AUDIT FLAG (2026-12-25): Automated check could not confirm NBK534294 (NCBI E-utilities db=books returned count=0; web page returned reCAPTCHA). Manual review required. Original note: Standard anatomical descriptions may differ in congenital variants.',
+            updated_at = datetime('now')
+        WHERE id = 'src-grays-statpearls' AND identifier_value = 'NBK534294';
+
+        -- Record live HTTP 200 verification date on official guideline URLs
+        UPDATE scientific_sources
+        SET attribution = 'World Health Organization (HTTP 200 checked 2026-12-25)', updated_at = datetime('now')
+        WHERE id = 'src-who-diabetes-2026' AND url = 'https://www.who.int/health-topics/diabetes';
+
+        UPDATE scientific_sources
+        SET attribution = 'KDIGO (HTTP 200 checked 2026-12-25)', updated_at = datetime('now')
+        WHERE id = 'src-kdigo-ckd' AND url = 'https://kdigo.org/guidelines/ckd-evaluation-and-management/';
+
+        UPDATE scientific_sources
+        SET attribution = 'GINA (HTTP 200 checked 2026-12-25)', updated_at = datetime('now')
+        WHERE id = 'src-gina-asthma' AND url = 'https://ginasthma.org/';
+
+        UPDATE scientific_sources
+        SET attribution = 'ESC (HTTP 200 checked 2026-12-25)', updated_at = datetime('now')
+        WHERE id = 'src-esc-htn' AND url = 'https://www.escardio.org/';
+
+        -- Relationships citing unconfirmed or disputed sources must not remain labeled verified/confirmed
+        UPDATE biological_relationships
+        SET verification_status = 'disputed',
+            updated_at = datetime('now')
+        WHERE scientific_source_id = 'src-pubmed-hyperinsulinemia';
+
+        UPDATE biological_relationships
+        SET verification_status = 'unreviewed',
+            evidence_class = CASE WHEN evidence_class = 'confirmed' THEN 'moderate' ELSE evidence_class END,
+            updated_at = datetime('now')
+        WHERE scientific_source_id IN ('src-nature-beta-2025', 'src-grays-statpearls')
+          AND verification_status = 'verified';
+      `,
+    },
   ];
 
   for (const m of migrations) {

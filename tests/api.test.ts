@@ -742,4 +742,224 @@ describe('AVITSENNA II API & Database Tests', () => {
       limSrv.close();
     }
   });
+
+  it('prevents X-Forwarded-For spoofing from bypassing rate limits when trust proxy is false', async () => {
+    const { createRateLimiter } = await import('../server/security.ts');
+    const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 2 });
+    const appLim = express();
+    appLim.set('trust proxy', false);
+    appLim.get('/limited-spoof', limiter, (_req, res) => res.json({ ok: true }));
+    const limSrv = appLim.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => limSrv.once('listening', resolve));
+    const limPort = (limSrv.address() as { port: number }).port;
+    try {
+      const r1 = await fetch(`http://127.0.0.1:${limPort}/limited-spoof`, {
+        headers: { 'X-Forwarded-For': '198.51.100.1' },
+      });
+      const r2 = await fetch(`http://127.0.0.1:${limPort}/limited-spoof`, {
+        headers: { 'X-Forwarded-For': '198.51.100.2' },
+      });
+      const r3 = await fetch(`http://127.0.0.1:${limPort}/limited-spoof`, {
+        headers: { 'X-Forwarded-For': '198.51.100.3' },
+      });
+      assert.equal(r1.status, 200);
+      assert.equal(r2.status, 200);
+      assert.equal(r3.status, 429);
+    } finally {
+      limSrv.close();
+    }
+  });
+
+  it('locks bootstrap in production without passcode/override and enforces setup_passcode when configured', async () => {
+    const { execFile } = await import('node:child_process');
+    const { promisify } = await import('node:util');
+    const execFileAsync = promisify(execFile);
+
+    const script = `
+      import fs from 'node:fs';
+      import os from 'node:os';
+      import path from 'node:path';
+      import express from 'express';
+      import { getDb } from './server/db.ts';
+      import { createApiRouter } from './server/api.ts';
+
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avitsenna-boot-'));
+      const db = getDb(path.join(dir, 'boot.db'));
+      const app = express();
+      app.use(express.json());
+      app.use('/api', createApiRouter(db));
+      const srv = app.listen(0, '127.0.0.1');
+      await new Promise((r) => srv.once('listening', r));
+      const url = 'http://127.0.0.1:' + srv.address().port;
+      const st = await (await fetch(url + '/api/auth/bootstrap-status')).json();
+      const attemptNoPass = await fetch(url + '/api/auth/bootstrap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'a@b.test', full_name: 'Admin User', password: 'StrongPassword!123' }),
+      });
+      let attemptOk = null;
+      if (process.env.TEST_SEND_PASS) {
+        const res = await fetch(url + '/api/auth/bootstrap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'a@b.test',
+            full_name: 'Admin User',
+            password: 'StrongPassword!123',
+            setup_passcode: process.env.TEST_SEND_PASS,
+          }),
+        });
+        attemptOk = res.status;
+      }
+      console.log(JSON.stringify({ st, noPassStatus: attemptNoPass.status, okStatus: attemptOk }));
+      srv.close();
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    `;
+
+    // Case 1: NODE_ENV=production with no passcode & no override -> locked (403)
+    const prodRes = await execFileAsync(process.execPath, ['--input-type=module', '-e', script], {
+      env: { ...process.env, NODE_ENV: 'production', AVITSENNA_ADMIN_PASSCODE: '', AVITSENNA_ALLOW_BOOTSTRAP: '' },
+    });
+    const prodData = JSON.parse(prodRes.stdout.trim());
+    assert.equal(prodData.st.productionBootstrapLocked, true);
+    assert.equal(prodData.noPassStatus, 403);
+
+    // Case 2: AVITSENNA_ADMIN_PASSCODE set -> 403 without matching passcode, 201 with matching passcode
+    const passRes = await execFileAsync(process.execPath, ['--input-type=module', '-e', script], {
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        AVITSENNA_ADMIN_PASSCODE: 'AuditPass!2026',
+        TEST_SEND_PASS: 'AuditPass!2026',
+      },
+    });
+    const passData = JSON.parse(passRes.stdout.trim());
+    assert.equal(passData.st.requiresPasscode, true);
+    assert.equal(passData.st.productionBootstrapLocked, false);
+    assert.equal(passData.noPassStatus, 403);
+    assert.equal(passData.okStatus, 201);
+  });
+
+  it('parses valid OOXML .xlsx uploads safely without exceljs', async () => {
+    const xlsx = new AdmZip();
+    xlsx.addFile(
+      'xl/sharedStrings.xml',
+      Buffer.from(
+        '<?xml version="1.0" encoding="UTF-8"?>' +
+          '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<si><t>official_name</t></si>' +
+          '<si><t>icd10_code</t></si>' +
+          '<si><t>category_id</t></si>' +
+          '<si><t>Imported XLSX Sarcoidosis</t></si>' +
+          '<si><t>D86.9</t></si>' +
+          '<si><t>immunological</t></si>' +
+          '</sst>'
+      )
+    );
+    xlsx.addFile(
+      'xl/workbook.xml',
+      Buffer.from(
+        '<?xml version="1.0" encoding="UTF-8"?>' +
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<sheets><sheet name="Diseases" sheetId="1" r:id="rId1"/></sheets>' +
+          '</workbook>'
+      )
+    );
+    xlsx.addFile(
+      'xl/worksheets/sheet1.xml',
+      Buffer.from(
+        '<?xml version="1.0" encoding="UTF-8"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<sheetData>' +
+          '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row>' +
+          '<row r="2"><c r="A2" t="s"><v>3</v></c><c r="B2" t="s"><v>4</v></c><c r="C2" t="s"><v>5</v></c></row>' +
+          '</sheetData>' +
+          '</worksheet>'
+      )
+    );
+    const buf = xlsx.toBuffer();
+    const form = new FormData();
+    form.append(
+      'file',
+      new Blob([new Uint8Array(buf)], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+      'diseases.xlsx'
+    );
+    const res = await req('POST', '/api/admin/imports/upload', { token: adminToken, form });
+    assert.equal(res.status, 201);
+    assert.equal(res.data.job.file_format, 'xlsx');
+    assert.equal(res.data.job.total_records, 1);
+    assert.equal(res.data.job.preview_records[0].official_name, 'Imported XLSX Sarcoidosis');
+    assert.equal(res.data.job.preview_records[0].icd10_code, 'D86.9');
+  });
+
+  it('streams RFC-4180 CSV with quoted commas and multiline quoted records intact', async () => {
+    const ds = await req('POST', '/api/admin/clinical/datasets', {
+      token: adminToken,
+      body: {
+        name: 'Multiline Quoted CSV Test',
+        data_origin_type: 'synthetic',
+        source_name: 'Audit Test',
+        license: 'CC0',
+        deidentification_status: 'synthetic_generated',
+      },
+    });
+    assert.equal(ds.status, 201);
+
+    const csv = [
+      'anonymized_patient_code,birth_year,biological_sex,observation_label,numeric_value,unit,description',
+      '"PAT-ML-1",1985,F,"Hemoglobin A1c, venous",7.1,%,"Line one',
+      'Line two, with comma"',
+      '"PAT-ML-2",1992,M,"Glucose, fasting",5.4,mmol/L,"Normal ""baseline"" reading"',
+    ].join('\n');
+
+    const form = new FormData();
+    form.append('file', new Blob([csv], { type: 'text/csv' }), 'multiline.csv');
+    const imp = await req('POST', `/api/admin/clinical/datasets/${ds.data.item.id}/stream-import`, {
+      token: adminToken,
+      form,
+    });
+    assert.equal(imp.status, 200);
+    assert.equal(imp.data.imported_or_updated_patients, 2);
+    assert.equal(imp.data.imported_observations, 2);
+    assert.equal(imp.data.skipped, 0);
+
+    const obs = db
+      .prepare('SELECT label, numeric_value FROM clinical_observations WHERE dataset_id = ? ORDER BY numeric_value DESC')
+      .all(ds.data.item.id) as Array<{ label: string; numeric_value: number }>;
+    assert.equal(obs[0].label, 'Hemoglobin A1c, venous');
+    assert.equal(obs[0].numeric_value, 7.1);
+    assert.equal(obs[1].label, 'Glucose, fasting');
+    assert.equal(obs[1].numeric_value, 5.4);
+  });
+
+  it('keeps unconfirmed and mismatched scientific sources out of verified status', async () => {
+    const srcRows = db
+      .prepare('SELECT id, identifier_value, verification_status FROM scientific_sources')
+      .all() as Array<{ id: string; identifier_value: string | null; verification_status: string }>;
+    const byId = new Map(srcRows.map((s) => [s.id, s]));
+
+    assert.equal(byId.get('src-nature-beta-2025')?.verification_status, 'unreviewed');
+    assert.equal(byId.get('src-pubmed-hyperinsulinemia')?.verification_status, 'disputed');
+    assert.equal(byId.get('src-pubmed-hyperinsulinemia')?.identifier_value, null);
+    assert.equal(byId.get('src-grays-statpearls')?.verification_status, 'unreviewed');
+
+    // Official HTTP-200 verified guideline records remain verified
+    assert.equal(byId.get('src-who-diabetes-2026')?.verification_status, 'verified');
+    assert.equal(byId.get('src-kdigo-ckd')?.verification_status, 'verified');
+    assert.equal(byId.get('src-gina-asthma')?.verification_status, 'verified');
+    assert.equal(byId.get('src-esc-htn')?.verification_status, 'verified');
+
+    // No relationship citing an unconfirmed/disputed source may be labeled verified
+    const badRels = db
+      .prepare(
+        `SELECT COUNT(*) as c FROM biological_relationships
+         WHERE scientific_source_id IN ('src-nature-beta-2025', 'src-pubmed-hyperinsulinemia', 'src-grays-statpearls')
+           AND verification_status = 'verified'`
+      )
+      .get() as { c: number };
+    assert.equal(badRels.c, 0);
+  });
 });

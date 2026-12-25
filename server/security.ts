@@ -27,8 +27,8 @@ export function createRateLimiter(options: {
   if (typeof timer.unref === 'function') timer.unref();
 
   return function rateLimitMiddleware(req: Request, res: Response, next: NextFunction) {
-    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-    const key = forwarded || req.ip || req.socket.remoteAddress || 'unknown';
+    // Use Express req.ip so X-Forwarded-For is only trusted when trust proxy is explicitly configured.
+    const key = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
     let bucket = buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {

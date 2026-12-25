@@ -14,7 +14,16 @@ async function startServer() {
 
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  const trustProxyRaw = process.env.AVITSENNA_TRUST_PROXY;
+  if (trustProxyRaw === 'true') {
+    app.set('trust proxy', true);
+  } else if (trustProxyRaw === 'false') {
+    app.set('trust proxy', false);
+  } else if (trustProxyRaw && /^\d+$/.test(trustProxyRaw.trim())) {
+    app.set('trust proxy', Number(trustProxyRaw.trim()));
+  } else {
+    app.set('trust proxy', process.env.K_SERVICE ? 1 : false);
+  }
 
   // Baseline security headers (omitting X-Frame-Options so preview iframe works)
   app.use(applySecurityHeaders);

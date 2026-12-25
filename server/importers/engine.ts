@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse as parseCsv } from 'csv-parse/sync';
-import ExcelJS from 'exceljs';
 import { XMLParser } from 'fast-xml-parser';
 import AdmZip from 'adm-zip';
 import { extractText } from 'unpdf';
@@ -262,28 +261,129 @@ export async function parseBufferByFormat(
   }
 
   if (format === 'xlsx') {
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
-    const sheet = wb.worksheets[0];
-    if (!sheet) return { rawRecords: [], notes: ['XLSX workbook contained no worksheets.'] };
+    // Safe pure-JS OOXML reader using adm-zip + fast-xml-parser (entities disabled)
+    // Eliminates exceljs transitive advisories (unzipper zip-slip, uuid buffer bounds).
+    const zip = new AdmZip(buffer);
+    const MAX_XML_ENTRY_BYTES = 10 * 1024 * 1024;
+    const xmlParser = new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: '@_',
+      processEntities: false,
+    });
+
+    const readZipXml = (entryName: string): Record<string, unknown> | null => {
+      const entry = zip.getEntry(entryName);
+      if (!entry || entry.isDirectory) return null;
+      const data = entry.getData();
+      if (data.length > MAX_XML_ENTRY_BYTES) {
+        throw new Error(`XLSX entry "${entryName}" exceeds safe size limit.`);
+      }
+      return xmlParser.parse(data.toString('utf8')) as Record<string, unknown>;
+    };
+
+    const sharedStrings: string[] = [];
+    const ssXml = readZipXml('xl/sharedStrings.xml');
+    if (ssXml) {
+      const sst = ssXml.sst as Record<string, unknown> | undefined;
+      const siRaw = sst?.si;
+      const siList = Array.isArray(siRaw) ? siRaw : siRaw ? [siRaw] : [];
+      for (const si of siList) {
+        const rec = si as Record<string, unknown>;
+        if (typeof rec.t === 'string' || typeof rec.t === 'number') {
+          sharedStrings.push(String(rec.t));
+        } else if (rec.t && typeof rec.t === 'object' && '#text' in rec.t) {
+          sharedStrings.push(String((rec.t as Record<string, unknown>)['#text'] ?? ''));
+        } else if (Array.isArray(rec.r)) {
+          sharedStrings.push(
+            rec.r
+              .map((run) => {
+                const rt = (run as Record<string, unknown>)?.t;
+                return typeof rt === 'string' || typeof rt === 'number'
+                  ? String(rt)
+                  : rt && typeof rt === 'object' && '#text' in rt
+                    ? String((rt as Record<string, unknown>)['#text'] ?? '')
+                    : '';
+              })
+              .join('')
+          );
+        } else {
+          sharedStrings.push('');
+        }
+      }
+    }
+
+    const sheetEntry = zip
+      .getEntries()
+      .find((e) => !e.isDirectory && /^xl\/worksheets\/sheet\d+\.xml$/i.test(e.entryName));
+    if (!sheetEntry) {
+      return { rawRecords: [], notes: ['XLSX workbook contained no worksheets.'] };
+    }
+    const sheetXml = readZipXml(sheetEntry.entryName);
+    const worksheet = sheetXml?.worksheet as Record<string, unknown> | undefined;
+    const sheetData = worksheet?.sheetData as Record<string, unknown> | undefined;
+    const rowRaw = sheetData?.row;
+    const rows = Array.isArray(rowRaw) ? rowRaw : rowRaw ? [rowRaw] : [];
+
+    const colIndexFromRef = (cellRef: string): number => {
+      const letters = cellRef.replace(/[^A-Z]/gi, '').toUpperCase();
+      let idx = 0;
+      for (let i = 0; i < letters.length; i++) {
+        idx = idx * 26 + (letters.charCodeAt(i) - 64);
+      }
+      return Math.max(0, idx - 1);
+    };
+
+    const readCellValue = (cell: Record<string, unknown>): string => {
+      const cellType = String(cell['@_t'] || '');
+      if (cellType === 'inlineStr') {
+        const isObj = cell.is as Record<string, unknown> | undefined;
+        const t = isObj?.t;
+        return typeof t === 'string' || typeof t === 'number' ? String(t) : '';
+      }
+      const v = cell.v;
+      if (v === undefined || v === null) return '';
+      if (cellType === 's') {
+        const idx = Number(v);
+        return Number.isInteger(idx) && sharedStrings[idx] !== undefined ? sharedStrings[idx] : '';
+      }
+      if (cellType === 'b') {
+        return String(v) === '1' ? 'true' : 'false';
+      }
+      return String(v);
+    };
+
     const headers: string[] = [];
     const out: NormalizedImportRecord[] = [];
-    sheet.eachRow((row, rowNumber) => {
-      const vals = Array.isArray(row.values) ? row.values.slice(1) : [];
-      if (rowNumber === 1) {
-        vals.forEach((v) => headers.push(String(v ?? '').trim()));
+    rows.forEach((r, rowIdx) => {
+      const rowObj = r as Record<string, unknown>;
+      const cellRaw = rowObj.c;
+      const cells = Array.isArray(cellRaw) ? cellRaw : cellRaw ? [cellRaw] : [];
+      const rowVals: string[] = [];
+      cells.forEach((c, cIdx) => {
+        const cell = c as Record<string, unknown>;
+        const ref = typeof cell['@_r'] === 'string' ? cell['@_r'] : '';
+        const colIdx = ref ? colIndexFromRef(ref) : cIdx;
+        rowVals[colIdx] = readCellValue(cell).trim();
+      });
+
+      if (rowIdx === 0) {
+        rowVals.forEach((v, i) => {
+          headers[i] = String(v ?? '').trim();
+        });
         return;
       }
+
       const obj: Record<string, unknown> = {};
       headers.forEach((h, idx) => {
         if (!h) return;
-        const cellVal = vals[idx];
-        obj[h] = cellVal && typeof cellVal === 'object' && 'text' in cellVal ? cellVal.text : cellVal;
+        obj[h] = rowVals[idx] ?? '';
       });
       if (Object.values(obj).some((v) => v !== undefined && v !== null && String(v).trim() !== '')) {
-        out.push(normalizeRawObject(obj, `${loc}#${sheet.name}!R${rowNumber}`));
+        const rNum = rowObj['@_r'] ?? rowIdx + 1;
+        out.push(normalizeRawObject(obj, `${loc}#${path.basename(sheetEntry.entryName, '.xml')}!R${rNum}`));
       }
     });
+    notes.push(`Parsed ${out.length} row(s) via safe in-memory OOXML reader.`);
     return { rawRecords: out, notes };
   }
 

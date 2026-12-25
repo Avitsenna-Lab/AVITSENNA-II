@@ -197,6 +197,7 @@ export const bootstrapAdminSchema = z.object({
   email: z.string().trim().email().max(200),
   full_name: z.string().trim().min(2).max(160),
   password: z.string().min(8).max(128),
+  setup_passcode: z.string().max(256).optional(),
 });
 
 export const loginSchema = z.object({

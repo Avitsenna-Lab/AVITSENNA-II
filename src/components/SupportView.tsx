@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Heart, ExternalLink, ShieldCheck, BookOpen, AlertCircle } from 'lucide-react';
 import { Locale } from '../types';
+import { useI18n } from '../i18n';
 
 interface SupportInfo {
   freeAccessCommitment: boolean;
@@ -23,7 +24,8 @@ interface SupportInfo {
   }>;
 }
 
-export function SupportView({ locale }: { locale: Locale }) {
+export function SupportView({ locale: _locale }: { locale: Locale }) {
+  const { t, pick } = useI18n();
   const [info, setInfo] = useState<SupportInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -42,42 +44,56 @@ export function SupportView({ locale }: { locale: Locale }) {
       <div className="rounded-md bg-app-surface-low border border-app-border p-6 space-y-3">
         <div className="inline-flex items-center gap-1.5 text-xs font-mono text-cyan-accent">
           <Heart className="w-3.5 h-3.5" />
-          <span>
-            {locale === 'uz'
-              ? 'OCHIQ MANBA VA SHAFROFLIK MODELI'
-              : 'OPEN-SOURCE & TRANSPARENCY MODEL'}
-          </span>
+          <span>{t('support.transparencyBadge')}</span>
         </div>
         <h1 className="font-headline text-2xl font-bold text-app-text">
-          {locale === 'uz'
-            ? 'Loyihani qo‘llab-quvvatlash'
-            : 'Support AVITSENNA II'}
+          {pick({
+            uz: 'Loyihani qo‘llab-quvvatlash',
+            en: 'Support AVITSENNA II',
+            ru: 'Поддержать проект AVITSENNA II',
+          })}
         </h1>
         <p className="text-sm text-app-text-muted max-w-2xl leading-relaxed">
-          {locale === 'uz'
-            ? "AVITSENNA II — inson biologiyasi va kasalliklar bo‘yicha bepul, ochiq ilmiy platforma. Barcha asosiy maʼlumotlar, anatomiya atlasi va qidiruv vositalari har doim hamma uchun bepul qoladi."
-            : 'AVITSENNA II is an open, free-to-access biomedical knowledge platform. All core educational content, anatomy mapping, and scientific search tools remain free for everyone.'}
+          {pick({
+            uz: 'AVITSENNA II — inson biologiyasi va kasalliklar bo‘yicha bepul, ochiq ilmiy platforma. Barcha asosiy ma’lumotlar, anatomiya atlasi va qidiruv vositalari har doim hamma uchun bepul qoladi.',
+            en: 'AVITSENNA II is an open, free-to-access biomedical knowledge platform. All core educational content, anatomy mapping, and scientific search tools remain free for everyone.',
+            ru: 'AVITSENNA II — открытая бесплатная научно-образовательная платформа. Основные материалы, атлас анатомии и инструменты поиска всегда остаются доступными для всех.',
+          })}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
           <div className="rounded bg-app-surface border border-app-border p-4 space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-normal-bright">
               <ShieldCheck className="w-4 h-4" />
-              <span>{locale === 'uz' ? 'Bepul foydalanish kafolati' : 'Free Access Commitment'}</span>
+              <span>
+                {pick({
+                  uz: 'Bepul foydalanish kafolati',
+                  en: 'Free Access Commitment',
+                  ru: 'Гарантия бесплатного доступа',
+                })}
+              </span>
             </div>
             <p className="text-xs text-app-text-muted">
-              {locale === 'uz'
-                ? 'Majburiy obuna yoki yopiq devor (paywall) yo‘q. Ixtiyoriy yordam faqat server, ochiq datasetlarni qayta ishlash va ilmiy muharrirlik xarajatlarini qoplaydi.'
-                : 'No paywalls or mandatory subscriptions. Voluntary support covers hosting, open dataset curation, and scientific review infrastructure.'}
+              {pick({
+                uz: 'Majburiy obuna yoki yopiq devor (paywall) yo‘q. Ixtiyoriy yordam faqat server, ochiq datasetlarni qayta ishlash va ilmiy muharrirlik xarajatlarini qoplaydi.',
+                en: 'No paywalls or mandatory subscriptions. Voluntary support covers hosting, open dataset curation, and scientific review infrastructure.',
+                ru: 'Нет обязательных подписок и платного доступа. Добровольная поддержка покрывает только хостинг и обработку открытых данных.',
+              })}
             </p>
           </div>
           <div className="rounded bg-app-surface border border-app-border p-4 space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-cyan-accent">
               <BookOpen className="w-4 h-4" />
-              <span>{locale === 'uz' ? 'Tirikchilik.uz orqali yordam' : 'Support via Tirikchilik.uz'}</span>
+              <span>
+                {pick({
+                  uz: 'Tirikchilik.uz orqali yordam',
+                  en: 'Support via Tirikchilik.uz',
+                  ru: 'Поддержка через Tirikchilik.uz',
+                })}
+              </span>
             </div>
             {loading ? (
-              <p className="text-xs text-app-text-muted">...</p>
+              <p className="text-xs text-app-text-muted">{t('common.loading')}</p>
             ) : info?.donation.verified && info.donation.url ? (
               <div className="space-y-2 pt-1">
                 <p className="text-xs text-app-text-muted">{info.donation.note_uz}</p>
@@ -96,7 +112,11 @@ export function SupportView({ locale }: { locale: Locale }) {
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <p className="text-app-text-muted">
                   {info?.donation.note_uz ||
-                    'Tirikchilik.uz rasmiy havolasi hozircha admin tomonidan tasdiqlanmagan. Soxta to‘lov oynasi ishlatilmaydi — faqat haqiqiy tasdiqlangan havola qo‘shilganda faollashadi.'}
+                    pick({
+                      uz: 'Tirikchilik.uz rasmiy havolasi hozircha admin tomonidan tasdiqlanmagan. Soxta to‘lov oynasi ishlatilmaydi — faqat haqiqiy tasdiqlangan havola qo‘shilganda faollashadi.',
+                      en: 'The official Tirikchilik.uz URL has not yet been verified by an administrator. No placeholder payment forms are rendered.',
+                      ru: 'Официальная ссылка Tirikchilik.uz ещё не подтверждена администратором. Фиктивные формы оплаты не используются.',
+                    })}
                 </p>
               </div>
             )}
@@ -108,16 +128,18 @@ export function SupportView({ locale }: { locale: Locale }) {
       <div className="rounded-md bg-app-surface-low border border-app-border overflow-hidden">
         <div className="px-4 py-3 border-b border-app-border flex items-center justify-between">
           <h2 className="font-headline text-sm font-semibold text-app-text">
-            {locale === 'uz'
-              ? 'Ochiq daromad va xarajatlar hisoboti'
-              : 'Public Income & Expense Transparency Ledger'}
+            {pick({
+              uz: 'Ochiq daromad va xarajatlar hisoboti',
+              en: 'Public Income & Expense Transparency Ledger',
+              ru: 'Открытый отчёт о доходах и расходах',
+            })}
           </h2>
           {currencies.length > 0 && (
             <div className="flex flex-wrap gap-3 text-xs font-mono">
-              {currencies.map(([cur, t]) => (
+              {currencies.map(([cur, totals]) => (
                 <span key={cur} className="text-app-text">
-                  <span className="text-normal-bright">+{t.income.toLocaleString()}</span> /{' '}
-                  <span className="text-pathology-bright">-{t.expense.toLocaleString()}</span> {cur}
+                  <span className="text-normal-bright">+{totals.income.toLocaleString()}</span> /{' '}
+                  <span className="text-pathology-bright">-{totals.expense.toLocaleString()}</span> {cur}
                 </span>
               ))}
             </div>
@@ -126,20 +148,22 @@ export function SupportView({ locale }: { locale: Locale }) {
 
         {!info?.ledger || info.ledger.length === 0 ? (
           <div className="p-6 text-center text-xs text-app-text-muted">
-            {locale === 'uz'
-              ? 'Hozircha moliyaviy yozuvlar kiritilmagan. Admin CMS → Qo‘llab-quvvatlash bo‘limidan daromad va xarajat yozuvlari ochiq qo‘shilishi mumkin.'
-              : 'No ledger entries recorded yet. Administrators can publish transparent income and expense entries in Admin CMS → Support.'}
+            {pick({
+              uz: 'Hozircha moliyaviy yozuvlar kiritilmagan. Admin panel → Qo‘llab-quvvatlash hisobi bo‘limidan kirim va chiqim yozuvlari ochiq qo‘shilishi mumkin.',
+              en: 'No ledger entries recorded yet. Administrators can publish transparent income and expense entries in Admin CMS → Support.',
+              ru: 'Финансовых записей пока нет. Администраторы могут публиковать записи о доходах и расходах в админ-панели.',
+            })}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-app-surface text-app-text-muted border-b border-app-border">
                 <tr>
-                  <th className="py-2 px-3 font-semibold">{locale === 'uz' ? 'Sana' : 'Date'}</th>
-                  <th className="py-2 px-3 font-semibold">{locale === 'uz' ? 'Turi' : 'Type'}</th>
-                  <th className="py-2 px-3 font-semibold">{locale === 'uz' ? 'Kategoriya' : 'Category'}</th>
-                  <th className="py-2 px-3 font-semibold">{locale === 'uz' ? 'Izoh' : 'Description'}</th>
-                  <th className="py-2 px-3 font-semibold text-right">{locale === 'uz' ? 'Miqdor' : 'Amount'}</th>
+                  <th className="py-2 px-3 font-semibold">{pick({ uz: 'Sana', en: 'Date', ru: 'Дата' })}</th>
+                  <th className="py-2 px-3 font-semibold">{t('common.type')}</th>
+                  <th className="py-2 px-3 font-semibold">{t('common.category')}</th>
+                  <th className="py-2 px-3 font-semibold">{pick({ uz: 'Izoh', en: 'Description', ru: 'Описание' })}</th>
+                  <th className="py-2 px-3 font-semibold text-right">{pick({ uz: 'Miqdor', en: 'Amount', ru: 'Сумма' })}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-app-border/60">
@@ -153,12 +177,8 @@ export function SupportView({ locale }: { locale: Locale }) {
                         }`}
                       >
                         {row.entry_type === 'income'
-                          ? locale === 'uz'
-                            ? 'Daromad'
-                            : 'Income'
-                          : locale === 'uz'
-                            ? 'Xarajat'
-                            : 'Expense'}
+                          ? t('admin.sup.income')
+                          : t('admin.sup.expense')}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-app-text">{row.category}</td>

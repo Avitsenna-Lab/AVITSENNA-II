@@ -26,7 +26,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'Monarch Initiative / MONDO Disease Ontology',
     commercialUse: 'Allowed with attribution (CC BY 4.0)',
     completenessNote: 'Strong identifiers (MONDO/ICD/OMIM/DOID) and definitions; limited clinical treatment data.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'disease_ontology',
@@ -40,7 +40,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'Human Disease Ontology (DOID)',
     commercialUse: 'Unrestricted (CC0)',
     completenessNote: 'Authoritative hierarchical classification and DOID mappings; minimal biomarker coverage.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'ncbi_medgen',
@@ -54,7 +54,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'National Center for Biotechnology Information (NCBI)',
     commercialUse: 'Allowed for MedGen core; verify embedded OMIM/SNOMED terms',
     completenessNote: 'Strong genetic links and phenotypes; clinical summaries vary by concept.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'hpo',
@@ -68,7 +68,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'Monarch Initiative / Human Phenotype Ontology',
     commercialUse: 'Allowed with attribution; review HPO license terms',
     completenessNote: 'Comprehensive disease-to-phenotype/symptom mappings, especially for rare/genetic diseases.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'uniprot',
@@ -82,7 +82,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'UniProt Consortium',
     commercialUse: 'Allowed with attribution (CC BY 4.0)',
     completenessNote: 'Deep protein and gene-disease annotations; pair with disease ontologies.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'reactome',
@@ -96,7 +96,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'Reactome Pathway Database',
     commercialUse: 'Unrestricted (CC0)',
     completenessNote: 'High-quality mechanistic pathway graphs; does not include epidemiology or treatment plans.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'pubmed',
@@ -110,7 +110,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'National Library of Medicine / PubMed',
     commercialUse: 'Metadata open; respect publisher copyright on abstracts',
     completenessNote: 'Primary source for PMID citations, publication years, and study metadata.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'europe_pmc',
@@ -138,7 +138,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'EMBL-EBI Ensembl',
     commercialUse: 'Allowed with attribution',
     completenessNote: 'Reference human genome annotations, gene coordinates, and transcript mappings; no clinical phenotypes.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
   {
     id: 'who_icd',
@@ -166,7 +166,7 @@ export const OPEN_SOURCE_ADAPTERS: OpenSourceAdapterInfo[] = [
     attribution: 'National Center for Biotechnology Information (NCBI)',
     commercialUse: 'Allowed (verify individual submitted assertions)',
     completenessNote: 'Authoritative gene-variant-disease assertions and HGNC mappings.',
-    liveConnectorSupported: false,
+    liveConnectorSupported: true,
   },
 ];
 

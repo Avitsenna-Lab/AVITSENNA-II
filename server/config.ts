@@ -11,9 +11,18 @@ export const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 export const ANATOMY_UPLOADS_DIR = path.join(DATA_DIR, 'anatomy-uploads');
 
+function resolveDefaultDbPath(): string {
+  const primary = path.join(DATA_DIR, 'avitsenna.db');
+  const legacy = path.join(DATA_DIR, 'avitsenna.sqlite');
+  if (!fs.existsSync(primary) && fs.existsSync(legacy)) {
+    return legacy;
+  }
+  return primary;
+}
+
 export const DB_PATH = process.env.AVITSENNA_DB_PATH
   ? path.resolve(process.env.AVITSENNA_DB_PATH)
-  : path.join(DATA_DIR, 'avitsenna.sqlite');
+  : resolveDefaultDbPath();
 
 export const PORT = Number(process.env.PORT || 3000);
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB

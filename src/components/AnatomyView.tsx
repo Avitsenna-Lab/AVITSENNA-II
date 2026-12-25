@@ -32,6 +32,7 @@ import {
 } from '../data/biomedicalData';
 import { ASSETS } from '../data/assets';
 import { SafeImage } from './SafeImage';
+import { useI18n } from '../i18n';
 
 interface AnatomyViewProps {
   locale: Locale;
@@ -66,6 +67,7 @@ export function AnatomyView({
   bookmarks,
   onToggleBookmark,
 }: AnatomyViewProps) {
+  const { t, pick, statusLabel } = useI18n();
   const organ = ORGANS[selectedOrganId] || ORGANS.pancreas;
   const [activeSystemId, setActiveSystemId] = useState(organ.systemId);
   const [layers, setLayers] = useState<AnatomyLayer[]>(['organs']);
@@ -147,7 +149,7 @@ export function AnatomyView({
         ? 'bg-caution text-on-caution'
         : 'bg-normal text-on-normal';
 
-  const bookmarkKey = `${organ.name[locale]} (${organ.latinName})`;
+  const bookmarkKey = `${pick(organ.name)} (${organ.latinName})`;
   const isBookmarked = bookmarks.includes(bookmarkKey);
 
   const transformStyle = {
@@ -172,15 +174,15 @@ export function AnatomyView({
       <aside className="rounded-md bg-app-surface-low border border-app-border p-3 flex flex-col gap-3">
         <div className="flex items-center justify-between pb-2 border-b border-app-border/60">
           <h2 className="font-headline text-[15px] font-semibold text-app-text">
-            {locale === 'uz' ? 'Organ tizimlari' : 'Organ Systems'}
+            {t('anatomy.systemsTitle')}
           </h2>
           <span className="font-mono text-xs text-app-secondary-text tabular-nums">
-            {locale === 'uz' ? '11 tizim' : '11 systems'}
+            {t('anatomy.systemsCount', { count: ORGAN_SYSTEMS.length })}
           </span>
         </div>
 
         <nav
-          aria-label={locale === 'uz' ? 'Organ tizimlari' : 'Organ systems'}
+          aria-label={t('anatomy.systemsTitle')}
           className="flex flex-col gap-1"
         >
           {ORGAN_SYSTEMS.map((sys) => {
@@ -205,7 +207,7 @@ export function AnatomyView({
                   }`}
                   aria-hidden="true"
                 />
-                <span className="truncate">{sys.name[locale]}</span>
+                <span className="truncate">{pick(sys.name)}</span>
               </button>
             );
           })}
@@ -213,14 +215,14 @@ export function AnatomyView({
 
         <div className="mt-auto pt-3 border-t border-app-border/60 flex flex-col gap-2">
           <span className="font-label text-xs font-semibold text-app-text-muted">
-            {locale === 'uz' ? 'Anatomik qatlamlar' : 'Anatomical Layers'}
+            {pick({ uz: 'Anatomik qatlamlar', en: 'Anatomical Layers', ru: 'Анатомические слои' })}
           </span>
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                { id: 'organs', uz: 'Organlar', en: 'Organs' },
-                { id: 'vessels', uz: 'Tomirlar', en: 'Vessels' },
-                { id: 'nerves', uz: 'Nervlar', en: 'Nerves' },
+                { id: 'organs', label: t('anatomy.layerOrgans') },
+                { id: 'vessels', label: t('anatomy.layerVessels') },
+                { id: 'nerves', label: t('anatomy.layerNerves') },
               ] as const
             ).map((layer) => {
               const active = layers.includes(layer.id);
@@ -235,7 +237,7 @@ export function AnatomyView({
                       : 'bg-app-surface border border-app-border text-app-text-muted hover:text-app-text'
                   }`}
                 >
-                  {layer[locale]}
+                  {layer.label}
                 </button>
               );
             })}
@@ -268,7 +270,7 @@ export function AnatomyView({
                         : 'text-app-text-muted hover:text-app-text'
                   }`}
                 >
-                  {step.label[locale]}
+                  {pick(step.label)}
                 </button>
                 {idx < organ.hierarchy.length - 1 && (
                   <span className="text-app-text-muted text-xs" aria-hidden="true">
@@ -320,9 +322,9 @@ export function AnatomyView({
                   ? 'bg-electric-blue text-[#060E1F]'
                   : 'bg-app-surface-low border border-app-border text-app-text hover:border-app-border-active'
               }`}
-              title={locale === 'uz' ? 'Koordinata panjarasi' : 'Coordinate grid'}
+              title={pick({ uz: 'Koordinata panjarasi', en: 'Coordinate grid', ru: 'Координатная сетка' })}
             >
-              Grid
+              {t('anatomy.grid')}
             </button>
             <div className="h-px bg-app-border/60 my-1" />
             <button
@@ -397,10 +399,10 @@ export function AnatomyView({
               <div className="inline-flex rounded bg-app-surface-low border border-app-border p-1 gap-1">
                 {(
                   [
-                    { id: 'front', uz: 'Old', en: 'Front' },
-                    { id: 'back', uz: 'Orqa', en: 'Back' },
-                    { id: 'left', uz: 'Chap', en: 'Left' },
-                    { id: 'right', uz: "O'ng", en: 'Right' },
+                    { id: 'front', label: t('anatomy.front') },
+                    { id: 'back', label: t('anatomy.back') },
+                    { id: 'left', label: t('anatomy.left') },
+                    { id: 'right', label: t('anatomy.right') },
                   ] as const
                 ).map((item) => (
                   <button
@@ -413,7 +415,7 @@ export function AnatomyView({
                         : 'text-app-text-muted hover:text-app-text'
                     }`}
                   >
-                    {item[locale]}
+                    {item.label}
                   </button>
                 ))}
               </div>
@@ -520,7 +522,7 @@ export function AnatomyView({
                           onSelectOrgan(id);
                           setActiveHierarchyLevel(3);
                         }}
-                        aria-label={item.name[locale]}
+                        aria-label={pick(item.name)}
                         style={{
                           left: `${item.pinX}%`,
                           top: `${item.pinY}%`,
@@ -541,26 +543,22 @@ export function AnatomyView({
                 <div className="min-w-0">
                   <div className="font-headline text-[13px] font-semibold text-app-text truncate">
                     {organ.id === 'pancreas'
-                      ? locale === 'uz'
-                        ? "Pankreas (Me'da osti bezi)"
-                        : 'Pancreas'
-                      : organ.name[locale]}
+                      ? pick({ uz: 'Pankreas (Me’da osti bezi)', en: 'Pancreas', ru: 'Поджелудочная железа' })
+                      : pick(organ.name)}
                   </div>
                   <div className="text-[11px] text-app-secondary-text truncate">
                     {comparison === 'pathology'
-                      ? locale === 'uz'
-                        ? 'Patologik taqqoslash rejimi'
-                        : 'Pathology comparison active'
-                      : organ.calloutSubtitle[locale]}
+                      ? pick({ uz: 'Patologik taqqoslash rejimi', en: 'Pathology comparison active', ru: 'Режим сравнения патологии' })
+                      : pick(organ.calloutSubtitle)}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* BOTTOM 3D SLICES BAR */}
+            {/* BOTTOM 2D SLICES BAR */}
             <div className="w-full pt-2.5 border-t border-app-border/60 flex items-center justify-between gap-3">
               <span className="font-headline text-[13px] font-semibold text-app-text shrink-0 whitespace-nowrap">
-                {locale === 'uz' ? '3D kesimlar:' : '3D Slices:'}
+                {pick({ uz: 'Organ kesimlari:', en: 'Organ slices:', ru: 'Срезы органов:' })}
               </span>
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 {SLICE_ORGAN_IDS.map((id) => {
@@ -580,7 +578,7 @@ export function AnatomyView({
                           : 'bg-app-surface-low border border-app-border text-app-text-muted hover:text-app-text'
                       }`}
                     >
-                      {item.name[locale]}
+                      {pick(item.name)}
                     </button>
                   );
                 })}
@@ -596,12 +594,12 @@ export function AnatomyView({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="font-headline text-[18px] font-semibold text-app-text truncate">
-                {organ.name[locale]}
+                {pick(organ.name)}
               </h1>
               <button
                 type="button"
                 onClick={() => onToggleBookmark(bookmarkKey)}
-                aria-label={locale === 'uz' ? "Xatcho'pga saqlash" : 'Bookmark organ'}
+                aria-label={isBookmarked ? t('anatomy.bookmarked') : t('anatomy.bookmark')}
                 className={`p-1 rounded transition-colors ${
                   isBookmarked
                     ? 'text-cyan-accent'
@@ -614,19 +612,19 @@ export function AnatomyView({
                 />
               </button>
             </div>
-            <p className="text-xs text-app-text-muted">{organ.subtitle[locale]}</p>
+            <p className="text-xs text-app-text-muted">{pick(organ.subtitle)}</p>
           </div>
           <span
             role="status"
             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold font-label shrink-0 ${statusTone}`}
           >
-            {organ.statusLabel[locale]}
+            {pick(organ.statusLabel)}
           </span>
         </header>
 
         <SafeImage
           src={organ.image}
-          alt={organ.name[locale]}
+          alt={pick(organ.name)}
           className="w-full h-36 object-cover rounded border border-app-border"
         />
 
@@ -638,20 +636,20 @@ export function AnatomyView({
                 : 'Anatomical Location & Structure'}
             </h3>
             <p className="text-xs leading-relaxed text-app-text-muted">
-              {organ.location[locale]}
+              {pick(organ.location)}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div className="p-2.5 rounded bg-app-surface border border-app-border/60">
               <div className="font-label text-[11px] font-semibold text-app-secondary-text mb-0.5">
-                {locale === 'uz' ? "Qon bilan ta'minlash" : 'Blood Supply'}
+                {t('anatomy.bloodSupply')}
               </div>
               <div className="text-xs text-app-text">{organ.bloodSupply}</div>
             </div>
             <div className="p-2.5 rounded bg-app-surface border border-app-border/60">
               <div className="font-label text-[11px] font-semibold text-app-secondary-text mb-0.5">
-                {locale === 'uz' ? 'Innervatsiya' : 'Innervation'}
+                {t('anatomy.innervation')}
               </div>
               <div className="text-xs text-app-text">{organ.innervation}</div>
             </div>
@@ -659,20 +657,16 @@ export function AnatomyView({
 
           <div>
             <h3 className="font-headline text-[13px] font-semibold text-app-secondary-text mb-1">
-              {locale === 'uz'
-                ? "To'qima va hujayra tarkibi"
-                : 'Tissue & Cellular Composition'}
+              {t('anatomy.tissueComposition')}
             </h3>
             <p className="text-xs leading-relaxed text-app-text-muted">
-              {organ.tissueComposition[locale]}
+              {pick(organ.tissueComposition)}
             </p>
           </div>
 
           <div>
             <h3 className="font-headline text-[13px] font-semibold text-app-secondary-text mb-1.5">
-              {locale === 'uz'
-                ? "Asosiy biomarkerlar va bog'liq kasalliklar"
-                : 'Key Biomarkers & Related Conditions'}
+              {t('anatomy.biomarkers')}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {organ.biomarkers.map((bm) => (
@@ -690,7 +684,7 @@ export function AnatomyView({
                 onClick={() => onOpenDisease(organ.relatedDiseaseId)}
                 className="px-2.5 py-1 rounded-full bg-pathology text-on-pathology font-label text-[11px] font-semibold hover:opacity-90 transition-opacity"
               >
-                {organ.relatedDiseaseLabel[locale]}
+                {pick(organ.relatedDiseaseLabel)}
               </button>
             </div>
           </div>
@@ -713,13 +707,13 @@ export function AnatomyView({
                       {locale === 'uz' && matched.title_uz ? matched.title_uz : matched.title}
                     </div>
                     <div>
-                      <span className="text-app-secondary-text">{locale === 'uz' ? 'Manba' : 'Source'}:</span>{' '}
+                      <span className="text-app-secondary-text">{t('common.source')}:</span>{' '}
                       {matched.source_name} ({matched.author_org})
                     </div>
                     <div>
-                      <span className="text-app-secondary-text">{locale === 'uz' ? 'Litsenziya' : 'License'}:</span>{' '}
+                      <span className="text-app-secondary-text">{pick({ uz: 'Litsenziya', en: 'License', ru: 'Лицензия' })}:</span>{' '}
                       {matched.license} ·{' '}
-                      <span className="font-mono text-cyan-accent">{matched.change_role}</span>
+                      <span className="font-mono text-cyan-accent">{statusLabel('asset.role', matched.change_role)}</span>
                     </div>
                     {(matched.scientific_note_uz || matched.scientific_note_en) && (
                       <div className="text-[10px]">
@@ -737,14 +731,14 @@ export function AnatomyView({
 
         <footer className="mt-auto pt-3 border-t border-app-border/60 flex items-center justify-between gap-2">
           <span className="text-[11px] text-app-text-muted truncate">
-            {locale === 'uz' ? '2D Atlas' : '2D Atlas'} · {organ.source}
+            {t('anatomy.atlasBadge')} · {organ.source}
           </span>
           <button
             type="button"
             onClick={() => setCellularModalOpen(true)}
             className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded bg-electric-blue text-[#060E1F] text-xs font-semibold font-label hover:bg-dark-primary-container transition-colors whitespace-nowrap"
           >
-            {locale === 'uz' ? 'Hujayra darajasi' : 'Cellular Level'}
+            {pick({ uz: 'Hujayra darajasi', en: 'Cellular Level', ru: 'Клеточный уровень' })}
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </footer>
@@ -763,18 +757,18 @@ export function AnatomyView({
             <div className="flex items-start justify-between gap-3 border-b border-app-border/60 pb-3">
               <div>
                 <h2 className="font-headline text-lg font-semibold text-app-text">
-                  {organ.name[locale]} —{' '}
-                  {locale === 'uz' ? 'Hujayra va molekulyar daraja' : 'Cellular & Molecular Scale'}
+                  {pick(organ.name)} —{' '}
+                  {pick({ uz: 'Hujayra va molekulyar daraja', en: 'Cellular & Molecular Scale', ru: 'Клеточный и молекулярный уровень' })}
                 </h2>
                 <p className="text-xs text-app-secondary-text">
-                  {organ.hierarchy[organ.hierarchy.length - 2]?.label[locale]} →{' '}
-                  {organ.hierarchy[organ.hierarchy.length - 1]?.label[locale]}
+                  {pick(organ.hierarchy[organ.hierarchy.length - 2]?.label)} →{' '}
+                  {pick(organ.hierarchy[organ.hierarchy.length - 1]?.label)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCellularModalOpen(false)}
-                aria-label={locale === 'uz' ? 'Yopish' : 'Close'}
+                aria-label={t('common.close')}
                 className="p-1.5 rounded bg-app-surface border border-app-border text-app-text hover:border-app-border-active"
               >
                 <X className="w-4 h-4" />
@@ -784,12 +778,12 @@ export function AnatomyView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <SafeImage
                 src={ASSETS.cellularInsulin}
-                alt="Cellular insulin receptor view"
+                alt={t('anatomy.imgAltCellular')}
                 className="w-full h-40 object-cover rounded border border-app-border"
               />
               <SafeImage
                 src={ASSETS.molecularDna}
-                alt="Molecular DNA visualization"
+                alt={t('anatomy.imgAltMolecular')}
                 className="w-full h-40 object-cover rounded border border-app-border"
               />
             </div>
@@ -802,14 +796,14 @@ export function AnatomyView({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-headline text-xs font-semibold text-app-text">
-                      {fact.title[locale]}
+                      {pick(fact.title)}
                     </span>
                     <span className="font-mono text-[11px] text-cyan-accent">
                       {fact.keyProtein}
                     </span>
                   </div>
                   <p className="text-xs text-app-text-muted leading-relaxed">
-                    {fact.body[locale]}
+                    {pick(fact.body)}
                   </p>
                 </div>
               ))}
@@ -824,14 +818,14 @@ export function AnatomyView({
                 }}
                 className="px-3.5 py-1.5 rounded bg-app-surface border border-app-border text-xs font-semibold text-app-text hover:border-app-border-active"
               >
-                {locale === 'uz' ? 'Biologik daraxtda ochish' : 'Open Pathway Graph'}
+                {t('anatomy.openSearch')}
               </button>
               <button
                 type="button"
                 onClick={() => setCellularModalOpen(false)}
                 className="px-3.5 py-1.5 rounded bg-electric-blue text-[#060E1F] text-xs font-semibold"
               >
-                {locale === 'uz' ? 'Yopish' : 'Close'}
+                {t('common.close')}
               </button>
             </div>
           </div>

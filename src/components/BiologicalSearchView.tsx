@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Network, Info, ExternalLink, ArrowUpRight } from 'lucide-react';
 import { Locale } from '../types';
+import { useI18n } from '../i18n';
+import { ProgressiveGlossaryBox } from './ProgressiveGlossaryBox';
 
 interface BiologicalSearchViewProps {
   locale: Locale;
@@ -73,6 +75,7 @@ export function BiologicalSearchView({
   onOpenDisease,
   onOpenEvidenceForNode,
 }: BiologicalSearchViewProps) {
+  const { t, pick, statusLabel } = useI18n();
   const [effectMode, setEffectMode] = useState<'all' | 'direct' | 'indirect'>('all');
   const [includeContradictory, setIncludeContradictory] = useState(true);
   const [depth, setDepth] = useState(4);
@@ -206,10 +209,10 @@ export function BiologicalSearchView({
   }, [nodes, edges, connectedKeys, selectedNode]);
 
   const colHeaders = [
-    { col: 1 as const, uz: '1. Kirish tuguni', en: '1. Entry Node' },
-    { col: 2 as const, uz: '2. Birlamchi bog‘lanish', en: '2. Primary Links' },
-    { col: 3 as const, uz: '3. To‘qima / Organ / Mexanizm', en: '3. Mechanism & Organ' },
-    { col: 4 as const, uz: '4. Kengaytirilgan ta‘sirlar', en: '4. Downstream Network' },
+    { col: 1 as const, uz: '1. Kirish tuguni', en: '1. Entry Node', ru: '1. Стартовый узел' },
+    { col: 2 as const, uz: '2. Birlamchi bog‘lanish', en: '2. Primary Links', ru: '2. Первичные связи' },
+    { col: 3 as const, uz: '3. To‘qima / Organ / Mexanizm', en: '3. Mechanism & Organ', ru: '3. Механизм и орган' },
+    { col: 4 as const, uz: '4. Kengaytirilgan ta’sirlar', en: '4. Downstream Network', ru: '4. Вторичная сеть' },
   ];
 
   const getToneBorder = (tone: 'cyan' | 'normal' | 'caution' | 'pathology', isSelected: boolean) => {
@@ -243,7 +246,7 @@ export function BiologicalSearchView({
           >
             {seeds.map((s) => (
               <option key={`${s.kind}:${s.id}`} value={s.id}>
-                [{s.subtype}] {locale === 'uz' && s.name_uz ? s.name_uz : s.name}
+                [{statusLabel('entity', s.subtype)}] {locale === 'uz' && s.name_uz ? s.name_uz : s.name}
               </option>
             ))}
           </select>
@@ -251,14 +254,14 @@ export function BiologicalSearchView({
 
         <div>
           <h3 className="font-headline text-[13px] font-semibold text-app-secondary-text mb-2">
-            {locale === 'uz' ? "Ta'sir turi" : 'Effect Mode'}
+            {pick({ uz: 'Ta’sir turi', en: 'Effect Mode', ru: 'Тип связи' })}
           </h3>
           <div className="grid grid-cols-3 gap-1 p-1 rounded bg-app-surface-lowest border border-app-border">
             {(
               [
-                { id: 'all', uz: 'Barchasi', en: 'All' },
-                { id: 'direct', uz: 'To‘g‘ri', en: 'Direct' },
-                { id: 'indirect', uz: 'Bilvosita', en: 'Indirect' },
+                { id: 'all', label: t('common.all') },
+                { id: 'direct', label: t('bio.filterDirect') },
+                { id: 'indirect', label: t('bio.filterIndirect') },
               ] as const
             ).map((opt) => (
               <button
@@ -269,7 +272,7 @@ export function BiologicalSearchView({
                   effectMode === opt.id ? 'bg-electric-blue text-[#060E1F]' : 'text-app-text-muted hover:text-app-text'
                 }`}
               >
-                {opt[locale]}
+                {opt.label}
               </button>
             ))}
           </div>
@@ -282,13 +285,13 @@ export function BiologicalSearchView({
             onChange={(e) => setIncludeContradictory(e.target.checked)}
             className="rounded border-app-border bg-app-surface text-electric-blue"
           />
-          <span>{locale === 'uz' ? 'Qarama-qarshi dalillarni ko‘rsatish' : 'Show contradictory evidence'}</span>
+          <span>{pick({ uz: 'Qarama-qarshi dalillarni ko‘rsatish', en: 'Show contradictory evidence', ru: 'Показывать противоречивые данные' })}</span>
         </label>
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <h3 className="font-headline text-[13px] font-semibold text-app-secondary-text">
-              {locale === 'uz' ? 'Grafik chuqurligi' : 'Graph Depth'}
+              {t('bio.depthLabel')}
             </h3>
             <span className="font-mono text-xs text-app-text tabular-nums">{depth}</span>
           </div>
@@ -298,7 +301,7 @@ export function BiologicalSearchView({
             max={7}
             value={depth}
             onChange={(e) => setDepth(Number(e.target.value))}
-            aria-label="Graph depth"
+            aria-label={t('bio.depthLabel')}
             className="w-full accent-electric-blue"
           />
         </div>
@@ -306,7 +309,7 @@ export function BiologicalSearchView({
         <div className="mt-auto pt-3 border-t border-app-border/60 text-xs text-app-text-muted flex items-center gap-2">
           <Network className="w-4 h-4 text-cyan-accent shrink-0" />
           <span className="font-mono tabular-nums">
-            {nodes.length} {locale === 'uz' ? 'tugun' : 'nodes'} · {edges.length} {locale === 'uz' ? 'bog‘lanish' : 'edges'}
+            {t('bio.nodeCount', { count: nodes.length })} · {t('bio.edgeCount', { count: edges.length })}
           </span>
         </div>
       </aside>
@@ -355,16 +358,16 @@ export function BiologicalSearchView({
             </svg>
 
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-4 gap-4 items-start min-w-[680px]">
-              {colHeaders.map(({ col, uz, en }) => {
-                const colNodes = columns[col];
+              {colHeaders.map((ch) => {
+                const colNodes = columns[ch.col];
                 return (
-                  <div key={col} className="flex flex-col gap-2.5">
+                  <div key={ch.col} className="flex flex-col gap-2.5">
                     <div className="font-label text-xs font-semibold text-app-secondary-text">
-                      {locale === 'uz' ? uz : en}
+                      {pick({ uz: ch.uz, en: ch.en, ru: ch.ru })}
                     </div>
                     {colNodes.length === 0 ? (
                       <div className="p-3 rounded-md border border-dashed border-app-border/60 text-[11px] text-app-text-muted">
-                        {locale === 'uz' ? 'Tugun yo‘q' : 'No nodes at this depth'}
+                        {pick({ uz: 'Bu chuqurlikda tugun yo‘q', en: 'No nodes at this depth', ru: 'На этой глубине узлов нет' })}
                       </div>
                     ) : (
                       colNodes.slice(0, 12).map((n) => {
@@ -382,7 +385,7 @@ export function BiologicalSearchView({
                             className={`text-left p-2.5 rounded-md flex flex-col gap-1 transition-all ${getToneBorder(tone, isSelected)} ${isDimmed ? 'opacity-45 hover:opacity-90' : 'opacity-100'}`}
                           >
                             <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                              <span className="text-app-secondary-text uppercase">{n.subtype.replace('_', ' ')}</span>
+                              <span className="text-app-secondary-text uppercase">{statusLabel('entity', n.subtype)}</span>
                               {n.code && <span className="text-app-text-muted truncate">{n.code}</span>}
                             </div>
                             <div className="font-headline text-[13px] font-semibold text-app-text leading-snug">
@@ -399,6 +402,14 @@ export function BiologicalSearchView({
                 );
               })}
             </div>
+            <div className="mt-4">
+              <ProgressiveGlossaryBox
+                termIds={['correlation', 'hypothesis', 'provenance']}
+                summaryUz="Grafdagi har bir bog‘lanish to‘g‘ridan-to‘g‘ri yoki bilvosita ta’sir turi hamda dalil darajasi bilan ko‘rsatiladi."
+                summaryEn="Each link in the graph separates direct vs indirect effects and indicates its evidence classification."
+                summaryRu="Каждая связь в графе различает прямое и косвенное влияние и указывает уровень доказательности."
+              />
+            </div>
           </div>
         )}
       </main>
@@ -408,7 +419,7 @@ export function BiologicalSearchView({
         {selectedNode ? (
           <>
             <header className="pb-2.5 border-b border-app-border/60">
-              <div className="font-mono text-[10px] uppercase text-cyan-accent">{selectedNode.subtype}</div>
+              <div className="font-mono text-[10px] uppercase text-cyan-accent">{statusLabel('entity', selectedNode.subtype)}</div>
               <h2 className="font-headline text-[15px] font-semibold text-app-text">
                 {locale === 'uz' && selectedNode.name_uz ? selectedNode.name_uz : selectedNode.name}
               </h2>
@@ -419,7 +430,7 @@ export function BiologicalSearchView({
 
             <div className="space-y-2 overflow-y-auto max-h-[380px] pr-0.5">
               <div className="text-[11px] font-semibold font-label text-app-secondary-text">
-                {locale === 'uz' ? 'Bog‘langan dalillar' : 'Linked Evidence'} ({nodeEdges.length})
+                {pick({ uz: 'Bog‘langan dalillar', en: 'Linked Evidence', ru: 'Связанные доказательства' })} ({nodeEdges.length})
               </div>
               {nodeEdges.map((edge) => {
                 const isContra = edge.evidence_class === 'contradictory';
@@ -434,16 +445,16 @@ export function BiologicalSearchView({
                   >
                     <div className="flex items-center justify-between font-mono text-[10px]">
                       <span className={isContra ? 'text-caution-bright' : 'text-cyan-accent'}>
-                        {edge.relationship_type} · {edge.effect_mode}
+                        {statusLabel('rel', edge.relationship_type)} · {statusLabel('rel', edge.effect_mode)}
                       </span>
-                      <span className="text-app-text-muted">{edge.evidence_class}</span>
+                      <span className="text-app-text-muted">{statusLabel('ev', edge.evidence_class)}</span>
                     </div>
                     {edge.evidence_note && (
                       <p className="text-app-text leading-relaxed">{edge.evidence_note}</p>
                     )}
                     {edge.journal_or_source && (
                       <div className="text-[11px] text-app-secondary-text">
-                        {edge.journal_or_source} ({edge.publication_year || 'n.d.'})
+                        {edge.journal_or_source} ({edge.publication_year || t('common.dateMissing')})
                         {edge.identifier_value ? ` · ${edge.identifier_type}:${edge.identifier_value}` : ''}
                       </div>
                     )}

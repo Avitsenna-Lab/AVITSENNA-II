@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, Upload, Plus, GitMerge, CheckCircle2, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { useI18n } from '../../i18n';
 import type { AdminUserSession } from './AdminAuthGate';
 
 /* ---------------- 1. 2D ANATOMY ASSETS & PROVENANCE ---------------- */
 export function AdminAnatomySection({ user }: { user: AdminUserSession }) {
+  const { t, statusLabel } = useI18n();
   const canWrite = user.permissions.includes('anatomy:write');
   const [assets, setAssets] = useState<
     Array<{
@@ -65,7 +67,7 @@ export function AdminAnatomySection({ user }: { user: AdminUserSession }) {
 
     try {
       await apiFetch('/api/admin/anatomy/assets', { method: 'POST', body: fd });
-      setMsg({ ok: true, text: '2D anatomy asset saved with provenance.' });
+      setMsg({ ok: true, text: t('admin.anat.savedMsg') });
       setTitle('');
       setTitleUz('');
       setSourceName('');
@@ -75,7 +77,7 @@ export function AdminAnatomySection({ user }: { user: AdminUserSession }) {
       setFile(null);
       load();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Upload failed' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.errorGeneric') });
     }
   };
 
@@ -84,17 +86,15 @@ export function AdminAnatomySection({ user }: { user: AdminUserSession }) {
       await apiFetch(`/api/admin/anatomy/assets/${encodeURIComponent(id)}`, { method: 'DELETE' });
       load();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Delete failed' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.errorGeneric') });
     }
   };
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-headline text-xl font-bold text-app-text">2D Anatomy Assets & Provenance</h1>
-        <p className="text-xs text-app-text-muted">
-          Upload PNG, JPEG, or WEBP medical illustrations (SVG is rejected for security). Source, author/organization, and license are mandatory.
-        </p>
+        <h1 className="font-headline text-xl font-bold text-app-text">{t('admin.anat.title')}</h1>
+        <p className="text-xs text-app-text-muted">{t('admin.anat.subtitle')}</p>
       </div>
 
       {msg && (
@@ -115,36 +115,33 @@ export function AdminAnatomySection({ user }: { user: AdminUserSession }) {
           onSubmit={handleSubmit}
           className="rounded-md bg-app-surface-low border border-app-border p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"
         >
-          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (EN)*" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <input value={titleUz} onChange={(e) => setTitleUz(e.target.value)} placeholder="Title (UZ)" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <select value={assetKind} onChange={(e) => setAssetKind(e.target.value)} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border">
-            <option value="full_body">full_body</option>
-            <option value="system">system</option>
-            <option value="organ">organ</option>
-            <option value="tissue">tissue</option>
-            <option value="cell">cell</option>
-            <option value="pathology">pathology</option>
+          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('admin.anat.titleEnPh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <input value={titleUz} onChange={(e) => setTitleUz(e.target.value)} placeholder={t('admin.anat.titleUzPh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <select value={assetKind} onChange={(e) => setAssetKind(e.target.value)} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text">
+            {['full_body', 'system', 'organ', 'tissue', 'cell', 'pathology'].map((k) => (
+              <option key={k} value={k}>{statusLabel('asset', k)}</option>
+            ))}
           </select>
-          <select value={changeRole} onChange={(e) => setChangeRole(e.target.value)} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border">
-            <option value="reference">reference</option>
-            <option value="primary">primary change</option>
-            <option value="secondary">secondary change</option>
+          <select value={changeRole} onChange={(e) => setChangeRole(e.target.value)} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text">
+            {['reference', 'primary', 'secondary'].map((r) => (
+              <option key={r} value={r}>{statusLabel('asset.role', r)}</option>
+            ))}
           </select>
-          <input value={entityId} onChange={(e) => setEntityId(e.target.value)} placeholder="Entity ID (e.g., pancreas)" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <input value={diseaseId} onChange={(e) => setDiseaseId(e.target.value)} placeholder="Disease ID (e.g., diabetes)" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <input required value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="Source name*" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <input required value={authorOrg} onChange={(e) => setAuthorOrg(e.target.value)} placeholder="Author / Organization*" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <input required value={license} onChange={(e) => setLicense(e.target.value)} placeholder="License*" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <input value={noteUz} onChange={(e) => setNoteUz(e.target.value)} placeholder="Scientific note (UZ)" className="md:col-span-2 px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
-          <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="OR http(s) image URL" className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border" />
+          <input value={entityId} onChange={(e) => setEntityId(e.target.value)} placeholder={t('admin.anat.entityIdPh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <input value={diseaseId} onChange={(e) => setDiseaseId(e.target.value)} placeholder={t('admin.anat.diseaseIdPh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <input required value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder={t('admin.anat.sourcePh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <input required value={authorOrg} onChange={(e) => setAuthorOrg(e.target.value)} placeholder={t('admin.anat.authorPh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <input required value={license} onChange={(e) => setLicense(e.target.value)} placeholder={t('admin.anat.licensePh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <input value={noteUz} onChange={(e) => setNoteUz(e.target.value)} placeholder={t('admin.anat.notePh')} className="md:col-span-2 px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+          <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder={t('admin.anat.urlPh')} className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text" />
           <label className="md:col-span-2 flex items-center gap-2 px-3 py-2 rounded bg-app-surface border border-dashed border-app-border cursor-pointer">
-            <ImageIcon className="w-4 h-4 text-cyan-accent" />
-            <span className="truncate">{file ? file.name : 'Choose PNG / JPEG / WEBP file (max 8 MB)'}</span>
+            <ImageIcon className="w-4 h-4 text-cyan-accent shrink-0" />
+            <span className="truncate">{file ? file.name : t('admin.anat.chooseFile')}</span>
             <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} className="sr-only" />
           </label>
           <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-electric-blue text-[#060E1F] font-semibold">
             <Upload className="w-4 h-4" />
-            <span>Save 2D Asset</span>
+            <span>{t('admin.anat.saveBtn')}</span>
           </button>
         </form>
       )}
@@ -152,23 +149,23 @@ export function AdminAnatomySection({ user }: { user: AdminUserSession }) {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {assets.map((a) => (
           <div key={a.id} className="rounded-md bg-app-surface-low border border-app-border p-3 space-y-2 text-xs">
-            <img src={a.image_url} alt={a.title} className="w-full h-36 object-cover rounded border border-app-border" />
+            <img src={a.image_url} alt={a.title_uz || a.title} className="w-full h-36 object-cover rounded border border-app-border" />
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-semibold text-app-text truncate">{a.title_uz || a.title}</div>
                 <div className="font-mono text-[10px] text-cyan-accent">
-                  {a.asset_kind} · {a.change_role}
+                  {statusLabel('asset', a.asset_kind)} · {statusLabel('asset.role', a.change_role)}
                 </div>
               </div>
               {canWrite && (
-                <button type="button" onClick={() => handleDelete(a.id)} className="text-pathology-bright p-1" aria-label="Delete">
+                <button type="button" onClick={() => handleDelete(a.id)} className="text-pathology-bright p-1" aria-label={t('common.delete')}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
             <div className="text-[11px] text-app-text-muted leading-snug">
-              <div>Source: {a.source_name} ({a.author_org})</div>
-              <div>License: {a.license}</div>
+              <div>{t('admin.anat.sourceLine', { source: a.source_name, org: a.author_org })}</div>
+              <div>{t('admin.anat.licenseLine', { license: a.license })}</div>
             </div>
           </div>
         ))}
@@ -179,6 +176,7 @@ export function AdminAnatomySection({ user }: { user: AdminUserSession }) {
 
 /* ---------------- 2. CLINICAL DATA MANAGEMENT & BATCH IMPORT ---------------- */
 export function AdminClinicalSection({ user }: { user: AdminUserSession }) {
+  const { t, statusLabel } = useI18n();
   const canWrite = user.permissions.includes('clinical:write');
   const [datasets, setDatasets] = useState<
     Array<{
@@ -244,10 +242,10 @@ export function AdminClinicalSection({ user }: { user: AdminUserSession }) {
         body: JSON.stringify(newDs),
       });
       setNewDs({ name: '', data_origin_type: 'synthetic', source_name: '', license: '', deidentification_status: 'synthetic_generated' });
-      setMsg({ ok: true, text: 'Clinical dataset registered.' });
+      setMsg({ ok: true, text: t('admin.clin.registeredMsg') });
       load();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Failed' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.errorGeneric') });
     }
   };
 
@@ -268,22 +266,24 @@ export function AdminClinicalSection({ user }: { user: AdminUserSession }) {
       });
       setMsg({
         ok: true,
-        text: `Imported ${res.imported_or_updated_patients} patients & ${res.imported_observations} observations [${res.data_origin_type}].`,
+        text: t('admin.clin.importedMsg', {
+          patients: res.imported_or_updated_patients,
+          obs: res.imported_observations,
+          origin: statusLabel('origin', res.data_origin_type),
+        }),
       });
       setFile(null);
       load();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Import failed' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.errorGeneric') });
     }
   };
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-headline text-xl font-bold text-app-text">Clinical Datasets & Batched Imports</h1>
-        <p className="text-xs text-app-text-muted">
-          Register legal clinical datasets and batch-import CSV, JSON, or JSONL patient records (500 rows/transaction). Real de-identified and synthetic cohorts remain strictly separated.
-        </p>
+        <h1 className="font-headline text-xl font-bold text-app-text">{t('admin.clin.title')}</h1>
+        <p className="text-xs text-app-text-muted">{t('admin.clin.subtitle')}</p>
       </div>
 
       {msg && (
@@ -301,43 +301,40 @@ export function AdminClinicalSection({ user }: { user: AdminUserSession }) {
       {canWrite && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <form onSubmit={handleRegister} className="rounded-md bg-app-surface-low border border-app-border p-4 space-y-2.5 text-xs">
-            <h2 className="font-semibold text-app-text">Register Clinical Dataset</h2>
-            <input required value={newDs.name} onChange={(e) => setNewDs({ ...newDs, name: e.target.value })} placeholder="Dataset name*" className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
+            <h2 className="font-semibold text-app-text">{t('admin.clin.registerTitle')}</h2>
+            <input required value={newDs.name} onChange={(e) => setNewDs({ ...newDs, name: e.target.value })} placeholder={t('admin.clin.namePh')} className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
             <div className="grid grid-cols-2 gap-2">
-              <select value={newDs.data_origin_type} onChange={(e) => setNewDs({ ...newDs, data_origin_type: e.target.value })} className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border">
-                <option value="synthetic">synthetic</option>
-                <option value="real_deidentified">real_deidentified</option>
-                <option value="clinical_trial">clinical_trial</option>
-                <option value="biomarker_lab">biomarker_lab</option>
+              <select value={newDs.data_origin_type} onChange={(e) => setNewDs({ ...newDs, data_origin_type: e.target.value })} className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text">
+                {['synthetic', 'real_deidentified', 'clinical_trial', 'biomarker_lab'].map((o) => (
+                  <option key={o} value={o}>{statusLabel('origin', o)}</option>
+                ))}
               </select>
-              <input required value={newDs.source_name} onChange={(e) => setNewDs({ ...newDs, source_name: e.target.value })} placeholder="Source org*" className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
+              <input required value={newDs.source_name} onChange={(e) => setNewDs({ ...newDs, source_name: e.target.value })} placeholder={t('admin.clin.sourcePh')} className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input required value={newDs.license} onChange={(e) => setNewDs({ ...newDs, license: e.target.value })} placeholder="License*" className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
-              <input required value={newDs.deidentification_status} onChange={(e) => setNewDs({ ...newDs, deidentification_status: e.target.value })} placeholder="De-identification status*" className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
+              <input required value={newDs.license} onChange={(e) => setNewDs({ ...newDs, license: e.target.value })} placeholder={t('admin.clin.licensePh')} className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+              <input required value={newDs.deidentification_status} onChange={(e) => setNewDs({ ...newDs, deidentification_status: e.target.value })} placeholder={t('admin.clin.deidPh')} className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
             </div>
             <button type="submit" className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-app-surface border border-app-border-active text-cyan-accent font-semibold">
               <Plus className="w-3.5 h-3.5" />
-              <span>Register</span>
+              <span>{t('admin.clin.registerBtn')}</span>
             </button>
           </form>
 
           <form onSubmit={handleImport} className="rounded-md bg-app-surface-low border border-app-border p-4 space-y-2.5 text-xs">
-            <h2 className="font-semibold text-app-text">Batch Import Patients (CSV / JSON / JSONL)</h2>
-            <select value={selectedDsId} onChange={(e) => setSelectedDsId(e.target.value)} className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border">
+            <h2 className="font-semibold text-app-text">{t('admin.clin.importTitle')}</h2>
+            <select value={selectedDsId} onChange={(e) => setSelectedDsId(e.target.value)} className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text">
               {datasets.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.name} [{d.data_origin_type}] ({d.imported_record_count})
+                  {d.name} [{statusLabel('origin', d.data_origin_type)}] ({d.imported_record_count})
                 </option>
               ))}
             </select>
             <input type="file" accept=".csv,.json,.jsonl,.ndjson" onChange={(e) => setFile(e.target.files?.[0] || null)} className="w-full text-xs" />
-            <p className="text-[11px] text-app-text-muted">
-              Columns: anonymized_patient_code, birth_year, biological_sex, region_code, icd10_code, observation_label, numeric_value, unit.
-            </p>
+            <p className="text-[11px] text-app-text-muted">{t('admin.clin.columnsHint')}</p>
             <button type="submit" disabled={!file} className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-electric-blue text-[#060E1F] font-semibold disabled:opacity-40">
               <Upload className="w-3.5 h-3.5" />
-              <span>Run Batch Import</span>
+              <span>{t('admin.clin.importBtn')}</span>
             </button>
           </form>
         </div>
@@ -345,25 +342,27 @@ export function AdminClinicalSection({ user }: { user: AdminUserSession }) {
 
       <div className="rounded-md bg-app-surface-low border border-app-border overflow-hidden">
         <div className="px-4 py-2.5 border-b border-app-border flex items-center justify-between text-xs">
-          <span className="font-semibold text-app-text">Imported Patients (Recent 25)</span>
-          <span className="font-mono text-app-text-muted">Total: {patientTotal.toLocaleString()}</span>
+          <span className="font-semibold text-app-text">{t('admin.clin.recentTitle')}</span>
+          <span className="font-mono text-app-text-muted">
+            {t('common.total')}: {patientTotal.toLocaleString()}
+          </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-app-surface text-app-text-muted border-b border-app-border">
               <tr>
-                <th className="py-2 px-3">Anonymized Code</th>
-                <th className="py-2 px-3">Dataset</th>
-                <th className="py-2 px-3">Origin Type</th>
-                <th className="py-2 px-3">Birth Year / Sex</th>
-                <th className="py-2 px-3 text-right">Obs</th>
+                <th className="py-2 px-3">{t('admin.clin.colCode')}</th>
+                <th className="py-2 px-3">{t('admin.clin.colDataset')}</th>
+                <th className="py-2 px-3">{t('admin.clin.colOrigin')}</th>
+                <th className="py-2 px-3">{t('admin.clin.colDemog')}</th>
+                <th className="py-2 px-3 text-right">{t('admin.clin.colObs')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-app-border/50">
               {patients.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-4 px-3 text-center text-app-text-muted">
-                    No clinical patient records imported yet.
+                    {t('admin.clin.noPatients')}
                   </td>
                 </tr>
               ) : (
@@ -371,7 +370,7 @@ export function AdminClinicalSection({ user }: { user: AdminUserSession }) {
                   <tr key={p.id}>
                     <td className="py-2 px-3 font-mono text-app-text">{p.anonymized_patient_code}</td>
                     <td className="py-2 px-3 text-app-text-muted">{p.dataset_name}</td>
-                    <td className="py-2 px-3 font-mono text-cyan-accent">{p.data_origin_type}</td>
+                    <td className="py-2 px-3 font-mono text-cyan-accent">{statusLabel('origin', p.data_origin_type)}</td>
                     <td className="py-2 px-3 text-app-text-muted">{p.birth_year || '—'} / {p.biological_sex || '—'}</td>
                     <td className="py-2 px-3 text-right font-mono">{p.observation_count}</td>
                   </tr>
@@ -387,6 +386,7 @@ export function AdminClinicalSection({ user }: { user: AdminUserSession }) {
 
 /* ---------------- 3. SUPPORT & TIRIKCHILIK.UZ TRANSPARENCY ---------------- */
 export function AdminSupportSection({ user }: { user: AdminUserSession }) {
+  const { t } = useI18n();
   const canManage = user.permissions.includes('settings:manage');
   const [donationUrl, setDonationUrl] = useState('');
   const [donationVerified, setDonationVerified] = useState(false);
@@ -433,10 +433,10 @@ export function AdminSupportSection({ user }: { user: AdminUserSession }) {
           donation_note_uz: donationNoteUz,
         }),
       });
-      setMsg({ ok: true, text: 'Support settings saved.' });
+      setMsg({ ok: true, text: t('admin.sup.savedMsg') });
       load();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Save failed' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.errorGeneric') });
     }
   };
 
@@ -452,20 +452,18 @@ export function AdminSupportSection({ user }: { user: AdminUserSession }) {
         }),
       });
       setEntry({ entry_type: 'income', amount: '', currency: 'UZS', category: 'Tirikchilik.uz', description_uz: '' });
-      setMsg({ ok: true, text: 'Transparency ledger entry published.' });
+      setMsg({ ok: true, text: t('admin.sup.addedMsg') });
       load();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Failed' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.errorGeneric') });
     }
   };
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-headline text-xl font-bold text-app-text">Support & Tirikchilik.uz Transparency</h1>
-        <p className="text-xs text-app-text-muted">
-          Configure the verified Tirikchilik.uz URL (no fake payment forms) and publish transparent income/expense records.
-        </p>
+        <h1 className="font-headline text-xl font-bold text-app-text">{t('admin.sup.title')}</h1>
+        <p className="text-xs text-app-text-muted">{t('admin.sup.subtitle')}</p>
       </div>
 
       {msg && (
@@ -483,41 +481,43 @@ export function AdminSupportSection({ user }: { user: AdminUserSession }) {
       {canManage && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <form onSubmit={saveSettings} className="rounded-md bg-app-surface-low border border-app-border p-4 space-y-2.5 text-xs">
-            <h2 className="font-semibold text-app-text">Tirikchilik.uz Link Settings</h2>
-            <input value={donationUrl} onChange={(e) => setDonationUrl(e.target.value)} placeholder="https://tirikchilik.uz/..." className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
+            <h2 className="font-semibold text-app-text">{t('admin.sup.linkTitle')}</h2>
+            <input value={donationUrl} onChange={(e) => setDonationUrl(e.target.value)} placeholder="https://tirikchilik.uz/..." className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
             <label className="flex items-center gap-2 text-app-text">
               <input type="checkbox" checked={donationVerified} onChange={(e) => setDonationVerified(e.target.checked)} />
-              <span>Mark URL as officially verified (enables public link)</span>
+              <span>{t('admin.sup.verifiedLabel')}</span>
             </label>
-            <textarea rows={2} value={donationNoteUz} onChange={(e) => setDonationNoteUz(e.target.value)} placeholder="Uzbek public note..." className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
+            <textarea rows={2} value={donationNoteUz} onChange={(e) => setDonationNoteUz(e.target.value)} placeholder={t('admin.sup.notePh')} className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
             <button type="submit" className="px-4 py-1.5 rounded bg-electric-blue text-[#060E1F] font-semibold">
-              Save Settings
+              {t('admin.sup.saveBtn')}
             </button>
           </form>
 
           <form onSubmit={addLedgerEntry} className="rounded-md bg-app-surface-low border border-app-border p-4 space-y-2.5 text-xs">
-            <h2 className="font-semibold text-app-text">Publish Ledger Entry</h2>
+            <h2 className="font-semibold text-app-text">{t('admin.sup.ledgerTitle')}</h2>
             <div className="grid grid-cols-3 gap-2">
-              <select value={entry.entry_type} onChange={(e) => setEntry({ ...entry, entry_type: e.target.value })} className="px-2 py-1.5 rounded bg-app-surface-lowest border border-app-border">
-                <option value="income">income</option>
-                <option value="expense">expense</option>
+              <select value={entry.entry_type} onChange={(e) => setEntry({ ...entry, entry_type: e.target.value })} className="px-2 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text">
+                <option value="income">{t('admin.sup.income')}</option>
+                <option value="expense">{t('admin.sup.expense')}</option>
               </select>
-              <input required type="number" min="1" value={entry.amount} onChange={(e) => setEntry({ ...entry, amount: e.target.value })} placeholder="Amount" className="px-2 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
-              <input value={entry.currency} onChange={(e) => setEntry({ ...entry, currency: e.target.value })} placeholder="UZS" className="px-2 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
+              <input required type="number" min="1" value={entry.amount} onChange={(e) => setEntry({ ...entry, amount: e.target.value })} placeholder={t('admin.sup.amountPh')} className="px-2 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+              <input value={entry.currency} onChange={(e) => setEntry({ ...entry, currency: e.target.value })} placeholder="UZS" className="px-2 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
             </div>
-            <input required value={entry.category} onChange={(e) => setEntry({ ...entry, category: e.target.value })} placeholder="Category (e.g., Hosting, Review)" className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
-            <input required value={entry.description_uz} onChange={(e) => setEntry({ ...entry, description_uz: e.target.value })} placeholder="Description (UZ)*" className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border" />
+            <input required value={entry.category} onChange={(e) => setEntry({ ...entry, category: e.target.value })} placeholder={t('admin.sup.categoryPh')} className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
+            <input required value={entry.description_uz} onChange={(e) => setEntry({ ...entry, description_uz: e.target.value })} placeholder={t('admin.sup.descPh')} className="w-full px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text" />
             <button type="submit" className="px-4 py-1.5 rounded bg-app-surface border border-app-border-active text-cyan-accent font-semibold">
-              Add Public Entry
+              {t('admin.sup.addBtn')}
             </button>
           </form>
         </div>
       )}
 
       <div className="rounded-md bg-app-surface-low border border-app-border p-3 text-xs">
-        <div className="font-semibold text-app-text mb-2">Recent Public Entries ({ledger.length})</div>
+        <div className="font-semibold text-app-text mb-2">
+          {t('admin.sup.recentTitle', { count: ledger.length })}
+        </div>
         {ledger.length === 0 ? (
-          <p className="text-app-text-muted">No entries yet.</p>
+          <p className="text-app-text-muted">{t('admin.sup.noEntries')}</p>
         ) : (
           <ul className="divide-y divide-app-border/50">
             {ledger.slice(0, 10).map((l) => (
@@ -546,13 +546,14 @@ export function AdminDiseaseMergeBar({
   diseases: Array<{ id: string; official_name: string }>;
   onMerged: () => void;
 }) {
+  const { t } = useI18n();
   const [primaryId, setPrimaryId] = useState('');
   const [secondaryId, setSecondaryId] = useState('');
   const [msg, setMsg] = useState('');
 
   const handleMerge = async () => {
     if (!primaryId || !secondaryId || primaryId === secondaryId) {
-      setMsg('Select two distinct diseases.');
+      setMsg(t('admin.merge.selectTwo'));
       return;
     }
     try {
@@ -560,11 +561,11 @@ export function AdminDiseaseMergeBar({
         method: 'POST',
         body: JSON.stringify({ primary_id: primaryId, secondary_id: secondaryId }),
       });
-      setMsg(`Merged (${res.merged_fields.length} fields updated). Secondary archived.`);
+      setMsg(t('admin.merge.done', { count: res.merged_fields.length }));
       setSecondaryId('');
       onMerged();
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Merge failed');
+      setMsg(err instanceof Error ? err.message : t('admin.merge.failed'));
     }
   };
 
@@ -574,23 +575,23 @@ export function AdminDiseaseMergeBar({
     <div className="rounded-md bg-app-surface-low border border-app-border p-3 flex flex-wrap items-center gap-2 text-xs">
       <div className="inline-flex items-center gap-1.5 font-semibold text-cyan-accent mr-1">
         <GitMerge className="w-3.5 h-3.5" />
-        <span>Merge Duplicates:</span>
+        <span>{t('admin.merge.title')}</span>
       </div>
-      <select value={primaryId} onChange={(e) => setPrimaryId(e.target.value)} className="px-2 py-1 rounded bg-app-surface-lowest border border-app-border">
-        <option value="">Keep (Primary)...</option>
+      <select value={primaryId} onChange={(e) => setPrimaryId(e.target.value)} className="px-2 py-1 rounded bg-app-surface-lowest border border-app-border text-app-text">
+        <option value="">{t('admin.merge.keep')}</option>
         {diseases.map((d) => (
           <option key={d.id} value={d.id}>{d.official_name} ({d.id})</option>
         ))}
       </select>
       <span className="text-app-text-muted">←</span>
-      <select value={secondaryId} onChange={(e) => setSecondaryId(e.target.value)} className="px-2 py-1 rounded bg-app-surface-lowest border border-app-border">
-        <option value="">Archive (Secondary)...</option>
+      <select value={secondaryId} onChange={(e) => setSecondaryId(e.target.value)} className="px-2 py-1 rounded bg-app-surface-lowest border border-app-border text-app-text">
+        <option value="">{t('admin.merge.archive')}</option>
         {diseases.map((d) => (
           <option key={d.id} value={d.id}>{d.official_name} ({d.id})</option>
         ))}
       </select>
       <button type="button" onClick={handleMerge} className="px-3 py-1 rounded bg-electric-blue text-[#060E1F] font-semibold">
-        Merge
+        {t('admin.merge.btn')}
       </button>
       {msg && <span className="text-app-text-muted ml-1">{msg}</span>}
     </div>
@@ -599,6 +600,7 @@ export function AdminDiseaseMergeBar({
 
 /* ---------------- 5. MONDO & ONTOLOGIES + 11 OPEN ADAPTERS ---------------- */
 export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
+  const { t } = useI18n();
   const canImport = user.permissions.includes('imports:manage');
   const canSearch = user.permissions.includes('sources:write');
   const [versions, setVersions] = useState<
@@ -669,7 +671,7 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setMsg({ ok: false, text: 'Select mondo-base.json, mondo_nodes.tsv, mondo_edges.tsv, or .obo file.' });
+      setMsg({ ok: false, text: t('admin.ont.selectFileErr') });
       return;
     }
     setUploading(true);
@@ -690,13 +692,19 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
       }>('/api/admin/ontologies/mondo/import', { method: 'POST', body: fd });
       setMsg({
         ok: true,
-        text: `Imported ${res.version.version}: ${res.version.terms_count} terms (${res.version.obsolete_count} obsolete), ${res.version.edges_count} edges, ${res.duplicateDiseaseMatches} disease matches.`,
+        text: t('admin.ont.importedMsg', {
+          version: res.version.version,
+          terms: res.version.terms_count,
+          obsolete: res.version.obsolete_count,
+          edges: res.version.edges_count,
+          matches: res.duplicateDiseaseMatches,
+        }),
       });
       setFile(null);
       loadVersions();
       loadTerms(termQ);
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Ontology import failed' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.errorGeneric') });
     } finally {
       setUploading(false);
     }
@@ -712,7 +720,7 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
       );
       setAdapterResult(res);
     } catch (err) {
-      setAdapterResult({ error: err instanceof Error ? err.message : 'Query failed' });
+      setAdapterResult({ error: err instanceof Error ? err.message : t('common.errorGeneric') });
     } finally {
       setAdapterBusy(false);
     }
@@ -721,25 +729,21 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-headline text-xl font-bold text-app-text">
-          MONDO, Ontologies & Open Scientific Adapters
-        </h1>
-        <p className="text-xs text-app-text-muted">
-          Import versioned ontology releases (OBOGraphs JSON, TSV nodes/edges, OBO) with SHA-256 duplicate protection and query all 11 open scientific sources without paid APIs. Imported terms are never auto-marked as clinically verified published diseases.
-        </p>
+        <h1 className="font-headline text-xl font-bold text-app-text">{t('admin.ont.title')}</h1>
+        <p className="text-xs text-app-text-muted">{t('admin.ont.subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="rounded bg-app-surface-low border border-app-border p-3">
-          <div className="text-app-text-muted">Ontology Terms</div>
+          <div className="text-app-text-muted">{t('admin.ont.terms')}</div>
           <div className="font-mono text-lg font-bold text-app-text tabular-nums">{totals.terms}</div>
         </div>
         <div className="rounded bg-app-surface-low border border-app-border p-3">
-          <div className="text-app-text-muted">Obsolete Terms Tracked</div>
+          <div className="text-app-text-muted">{t('admin.ont.obsolete')}</div>
           <div className="font-mono text-lg font-bold text-caution-bright tabular-nums">{totals.obsolete}</div>
         </div>
         <div className="rounded bg-app-surface-low border border-app-border p-3">
-          <div className="text-app-text-muted">Hierarchy / Ontology Edges</div>
+          <div className="text-app-text-muted">{t('admin.ont.edges')}</div>
           <div className="font-mono text-lg font-bold text-cyan-accent tabular-nums">{totals.edges}</div>
         </div>
       </div>
@@ -763,11 +767,11 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
           className="rounded-md bg-app-surface-low border border-app-border p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end text-xs"
         >
           <div>
-            <label className="block text-app-text-muted mb-1">Source</label>
+            <label className="block text-app-text-muted mb-1">{t('admin.ont.source')}</label>
             <select
               value={ontologySource}
               onChange={(e) => setOntologySource(e.target.value)}
-              className="w-full px-3 py-2 rounded bg-app-surface-lowest border border-app-border"
+              className="w-full px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text"
             >
               <option value="MONDO">MONDO</option>
               <option value="DOID">Disease Ontology (DOID)</option>
@@ -775,18 +779,16 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
             </select>
           </div>
           <div>
-            <label className="block text-app-text-muted mb-1">Version (optional override)</label>
+            <label className="block text-app-text-muted mb-1">{t('admin.ont.version')}</label>
             <input
               value={versionInput}
               onChange={(e) => setVersionInput(e.target.value)}
-              placeholder="e.g. 2026-12-01"
-              className="w-full px-3 py-2 rounded bg-app-surface-lowest border border-app-border"
+              placeholder="2026-12-01"
+              className="w-full px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text"
             />
           </div>
           <div>
-            <label className="block text-app-text-muted mb-1">
-              File (mondo-base.json / .tsv / .obo)
-            </label>
+            <label className="block text-app-text-muted mb-1">{t('admin.ont.fileLabel')}</label>
             <input
               type="file"
               accept=".json,.tsv,.obo"
@@ -800,7 +802,7 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-electric-blue text-[#060E1F] font-semibold disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>{uploading ? 'Importing...' : 'Import Ontology'}</span>
+            <span>{uploading ? t('admin.ont.importing') : t('admin.ont.importBtn')}</span>
           </button>
         </form>
       )}
@@ -810,12 +812,12 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
         <table className="w-full text-xs text-left">
           <thead className="bg-app-surface text-app-text-muted border-b border-app-border">
             <tr>
-              <th className="px-3 py-2">Source</th>
-              <th className="px-3 py-2">Version</th>
-              <th className="px-3 py-2">Filename</th>
-              <th className="px-3 py-2">Terms</th>
-              <th className="px-3 py-2">Obsolete</th>
-              <th className="px-3 py-2">Edges</th>
+              <th className="px-3 py-2">{t('admin.ont.colSource')}</th>
+              <th className="px-3 py-2">{t('admin.ont.colVersion')}</th>
+              <th className="px-3 py-2">{t('admin.ont.colFile')}</th>
+              <th className="px-3 py-2">{t('admin.ont.colTerms')}</th>
+              <th className="px-3 py-2">{t('admin.ont.colObsolete')}</th>
+              <th className="px-3 py-2">{t('admin.ont.colEdges')}</th>
               <th className="px-3 py-2">SHA-256</th>
             </tr>
           </thead>
@@ -823,7 +825,7 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
             {versions.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-3 py-4 text-app-text-muted">
-                  No ontology releases imported yet. Upload mondo-base.json, mondo_nodes.tsv, mondo_edges.tsv, or .obo above.
+                  {t('admin.ont.noVersions')}
                 </td>
               </tr>
             ) : (
@@ -849,7 +851,7 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
       <div className="rounded-md bg-app-surface-low border border-app-border p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-headline text-sm font-semibold text-app-text">
-            Imported Ontology Term Browser
+            {t('admin.ont.browserTitle')}
           </h2>
           <form
             onSubmit={(e) => {
@@ -861,41 +863,41 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
             <input
               value={termQ}
               onChange={(e) => setTermQ(e.target.value)}
-              placeholder="Search MONDO ID, label, synonym..."
-              className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border w-60"
+              placeholder={t('admin.ont.searchPh')}
+              className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-app-text w-60"
             />
             <button type="submit" className="px-3 py-1.5 rounded bg-app-surface border border-app-border hover:border-app-border-active">
-              Search
+              {t('common.search')}
             </button>
           </form>
         </div>
         {terms.length === 0 ? (
-          <p className="text-app-text-muted">No matching ontology terms stored.</p>
+          <p className="text-app-text-muted">{t('admin.ont.noTerms')}</p>
         ) : (
           <div className="space-y-2 max-h-72 overflow-y-auto">
-            {terms.map((t) => (
-              <div key={t.id} className="rounded bg-app-surface border border-app-border/60 p-2.5 flex flex-wrap justify-between gap-2">
+            {terms.map((item) => (
+              <div key={item.id} className="rounded bg-app-surface border border-app-border/60 p-2.5 flex flex-wrap justify-between gap-2">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-cyan-accent">{t.id}</span>
-                    <span className={`font-semibold ${t.is_obsolete ? 'line-through text-caution-bright' : 'text-app-text'}`}>
-                      {t.label}
+                    <span className="font-mono text-cyan-accent">{item.id}</span>
+                    <span className={`font-semibold ${item.is_obsolete ? 'line-through text-caution-bright' : 'text-app-text'}`}>
+                      {item.label}
                     </span>
-                    {t.is_obsolete && (
+                    {item.is_obsolete && (
                       <span className="font-mono text-[10px] text-caution-bright">
-                        OBSOLETE {t.replaced_by_id ? `→ ${t.replaced_by_id}` : ''}
+                        {t('admin.ont.obsoleteTag')} {item.replaced_by_id ? `→ ${item.replaced_by_id}` : ''}
                       </span>
                     )}
                   </div>
-                  {t.synonyms_json.length > 0 && (
+                  {item.synonyms_json.length > 0 && (
                     <div className="text-[11px] text-app-text-muted">
-                      Synonyms: {t.synonyms_json.slice(0, 4).join(', ')}
+                      {t('admin.ont.synonyms', { list: item.synonyms_json.slice(0, 4).join(', ') })}
                     </div>
                   )}
                 </div>
-                {t.parents.length > 0 && (
+                {item.parents.length > 0 && (
                   <div className="font-mono text-[10px] text-app-secondary-text">
-                    ↑ {t.parents.map((p) => p.object_id).join(', ')}
+                    ↑ {item.parents.map((p) => p.object_id).join(', ')}
                   </div>
                 )}
               </div>
@@ -909,17 +911,15 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
         <div className="rounded-md bg-app-surface-low border border-app-border p-4 space-y-3 text-xs">
           <div>
             <h2 className="font-headline text-sm font-semibold text-app-text">
-              Open Scientific Source Adapters ({adapters.length || 11})
+              {t('admin.ont.adaptersTitle', { count: adapters.length || 11 })}
             </h2>
-            <p className="text-app-text-muted">
-              Free public API query tester with offline graceful fallback (no paid keys required).
-            </p>
+            <p className="text-app-text-muted">{t('admin.ont.adaptersSub')}</p>
           </div>
           <form onSubmit={runAdapterSearch} className="flex flex-wrap gap-2">
             <select
               value={adapterId}
               onChange={(e) => setAdapterId(e.target.value)}
-              className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border"
+              className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text"
             >
               {adapters.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -930,15 +930,15 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
             <input
               value={adapterQ}
               onChange={(e) => setAdapterQ(e.target.value)}
-              placeholder="Query (e.g. diabetes, INS, asthma)"
-              className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border flex-1 min-w-[200px]"
+              placeholder={t('admin.ont.queryPh')}
+              className="px-3 py-2 rounded bg-app-surface-lowest border border-app-border text-app-text flex-1 min-w-[200px]"
             />
             <button
               type="submit"
               disabled={adapterBusy}
               className="px-4 py-2 rounded bg-electric-blue text-[#060E1F] font-semibold disabled:opacity-50"
             >
-              {adapterBusy ? 'Querying...' : 'Query Source'}
+              {adapterBusy ? t('admin.ont.querying') : t('admin.ont.queryBtn')}
             </button>
           </form>
           {adapterResult && (
@@ -951,4 +951,3 @@ export function AdminOntologiesSection({ user }: { user: AdminUserSession }) {
     </div>
   );
 }
-

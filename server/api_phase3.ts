@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import { parse as parseCsvStream } from 'csv-parse';
 import multer from 'multer';
 import type { DatabaseSync } from 'node:sqlite';
 import { MAX_UPLOAD_BYTES, UPLOADS_DIR } from './config.ts';
@@ -29,34 +30,6 @@ function cleanNum(val: unknown): number | null {
   if (val === undefined || val === null || val === '') return null;
   const n = Number(val);
   return Number.isFinite(n) ? n : null;
-}
-
-/**
- * Simple RFC-4180 aware CSV line splitter for streaming large files without
- * loading entire multi-hundred-MB datasets into memory.
- */
-function parseCsvLine(line: string, delimiter = ','): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === delimiter && !inQuotes) {
-      out.push(cur.trim());
-      cur = '';
-    } else {
-      cur += ch;
-    }
-  }
-  out.push(cur.trim());
-  return out;
 }
 
 function rowObjectFromKeys(row: Record<string, unknown>, keys: string[]): unknown {
@@ -123,7 +96,6 @@ export async function streamImportClinicalFile(
   let importedPatients = 0;
   let importedObs = 0;
   let skipped = 0;
-  let headers: string[] | null = null;
   let chunk: Array<Record<string, unknown>> = [];
 
   const flushBatch = (rows: Array<Record<string, unknown>>) => {
@@ -211,8 +183,7 @@ export async function streamImportClinicalFile(
     }
   };
 
-  if (ext === '.jsonl' || ext === '.ndjson' || ext === '.csv' || ext === '.tsv') {
-    const delim = ext === '.tsv' ? '\t' : ',';
+  if (ext === '.jsonl' || ext === '.ndjson') {
     const rl = readline.createInterface({
       input: fs.createReadStream(params.filePath, { encoding: 'utf8' }),
       crlfDelay: Infinity,
@@ -220,28 +191,38 @@ export async function streamImportClinicalFile(
     for await (const rawLine of rl) {
       const line = rawLine.replace(/^\uFEFF/, '').trim();
       if (!line) continue;
-      if (ext === '.jsonl' || ext === '.ndjson') {
-        try {
-          const obj = JSON.parse(line);
-          if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-            chunk.push(obj as Record<string, unknown>);
-          }
-        } catch {
-          skipped++;
+      try {
+        const obj = JSON.parse(line);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          chunk.push(obj as Record<string, unknown>);
         }
-      } else {
-        const cols = parseCsvLine(line, delim);
-        if (!headers) {
-          headers = cols.map((h) => h.trim());
-          continue;
-        }
-        const obj: Record<string, unknown> = {};
-        headers.forEach((h, i) => {
-          if (h) obj[h] = cols[i] ?? '';
-        });
-        chunk.push(obj);
+      } catch {
+        skipped++;
       }
 
+      if (chunk.length >= batchSize) {
+        flushBatch(chunk);
+        chunk = [];
+      }
+    }
+    flushBatch(chunk);
+  } else if (ext === '.csv' || ext === '.tsv') {
+    const delim = ext === '.tsv' ? '\t' : ',';
+    const parser = fs.createReadStream(params.filePath, { encoding: 'utf8' }).pipe(
+      parseCsvStream({
+        columns: true,
+        delimiter: delim,
+        bom: true,
+        skip_empty_lines: true,
+        trim: true,
+        relax_column_count: true,
+        relax_quotes: true,
+      })
+    );
+    for await (const record of parser) {
+      if (record && typeof record === 'object' && !Array.isArray(record)) {
+        chunk.push(record as Record<string, unknown>);
+      }
       if (chunk.length >= batchSize) {
         flushBatch(chunk);
         chunk = [];

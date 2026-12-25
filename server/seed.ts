@@ -63,7 +63,7 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         limitations: 'Diagnostic thresholds may require regional adjustment for hemoglobin variants.',
         url: 'https://www.who.int/health-topics/diabetes',
         license_info: 'CC BY-NC-SA 3.0 IGO',
-        attribution: 'World Health Organization',
+        attribution: 'World Health Organization (HTTP 200 checked 2026-12-25)',
         verification_status: 'verified',
       },
       {
@@ -77,12 +77,12 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         study_type: 'Systematic review',
         population: null,
         sample_size: null,
-        evidence_quality: 'high',
-        limitations: 'Heterogeneity across Type 2 diabetes subphenotypes.',
+        evidence_quality: 'unassessed',
+        limitations: 'AUDIT FLAG (2026-12-25): Crossref API returned HTTP 404 (Resource not found) for DOI 10.1038/s41574-025-01024. Manual bibliographic verification required. Original note: Heterogeneity across Type 2 diabetes subphenotypes.',
         url: null,
         license_info: 'Reference citation only',
-        attribution: 'Nature Reviews Endocrinology',
-        verification_status: 'verified',
+        attribution: 'Nature Reviews Endocrinology (unverified DOI)',
+        verification_status: 'unreviewed',
       },
       {
         id: 'src-pubmed-hyperinsulinemia',
@@ -90,16 +90,16 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         authors: null,
         journal_or_source: 'PubMed',
         identifier_type: 'PMID',
-        identifier_value: '38491022',
+        identifier_value: null,
         publication_year: 2024,
         study_type: 'Cohort study',
         population: null,
         sample_size: null,
-        evidence_quality: 'moderate',
-        limitations: 'Observational cohort design; reverse causality cannot be fully excluded.',
-        url: 'https://pubmed.ncbi.nlm.nih.gov/38491022/',
+        evidence_quality: 'unassessed',
+        limitations: 'AUDIT FLAG (2026-12-25): Previously linked PMID 38491022 resolves to an unrelated chemistry article ("Mechanistic insight into the competition between interfacial and bulk reactions in microdroplets through N(2)O(5) ammonolysis and hydrolysis", Nat Commun 2024, Fang YG et al.). Identifier cleared pending valid biomedical citation. Original note: Observational cohort design; reverse causality cannot be fully excluded.',
+        url: null,
         license_info: 'Public metadata',
-        attribution: 'NLM PubMed',
+        attribution: 'NLM PubMed (mismatched PMID cleared)',
         verification_status: 'disputed',
       },
       {
@@ -113,12 +113,12 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         study_type: 'Anatomical reference',
         population: 'Adult human anatomy',
         sample_size: null,
-        evidence_quality: 'high',
-        limitations: 'Standard anatomical descriptions may differ in congenital variants.',
+        evidence_quality: 'unassessed',
+        limitations: 'AUDIT FLAG (2026-12-25): Automated check could not confirm NBK534294 (NCBI E-utilities db=books returned count=0; web page returned reCAPTCHA). Manual review required. Original note: Standard anatomical descriptions may differ in congenital variants.',
         url: 'https://www.ncbi.nlm.nih.gov/books/NBK534294/',
         license_info: 'CC BY 4.0',
-        attribution: 'StatPearls / NCBI Bookshelf',
-        verification_status: 'verified',
+        attribution: 'StatPearls / NCBI Bookshelf (manual check pending)',
+        verification_status: 'unreviewed',
       },
       {
         id: 'src-kdigo-ckd',
@@ -135,7 +135,7 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         limitations: null,
         url: 'https://kdigo.org/guidelines/ckd-evaluation-and-management/',
         license_info: 'Public guideline citation',
-        attribution: 'KDIGO',
+        attribution: 'KDIGO (HTTP 200 checked 2026-12-25)',
         verification_status: 'verified',
       },
       {
@@ -153,7 +153,7 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         limitations: null,
         url: 'https://ginasthma.org/',
         license_info: 'Citation reference',
-        attribution: 'GINA',
+        attribution: 'GINA (HTTP 200 checked 2026-12-25)',
         verification_status: 'verified',
       },
       {
@@ -171,7 +171,7 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         limitations: null,
         url: 'https://www.escardio.org/',
         license_info: 'Citation reference',
-        attribution: 'ESC',
+        attribution: 'ESC (HTTP 200 checked 2026-12-25)',
         verification_status: 'verified',
       },
     ];
@@ -575,11 +575,28 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
         evidence_note, verification_status, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
+    const unconfirmedSourceIds = new Set([
+      'src-nature-beta-2025',
+      'src-pubmed-hyperinsulinemia',
+      'src-grays-statpearls',
+    ]);
     for (const r of rels) {
+      const relVerif =
+        r.ev === 'contradictory' || r.src === 'src-pubmed-hyperinsulinemia'
+          ? 'disputed'
+          : unconfirmedSourceIds.has(r.src)
+          ? 'unreviewed'
+          : 'verified';
+      const relEv =
+        r.ev === 'reviewed'
+          ? 'moderate'
+          : r.ev === 'confirmed' && unconfirmedSourceIds.has(r.src)
+          ? 'moderate'
+          : r.ev;
       relStmt.run(
         r.id, r.sk, r.sid, r.tk, r.tid, r.type,
-        r.mode, r.conf, r.ev === 'reviewed' ? 'moderate' : r.ev, r.src,
-        r.note, r.ev === 'contradictory' ? 'disputed' : 'verified', now, now
+        r.mode, r.conf, relEv, r.src,
+        r.note, relVerif, now, now
       );
     }
 
