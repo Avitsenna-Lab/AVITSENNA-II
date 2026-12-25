@@ -69,7 +69,7 @@ export function AnatomyView({
   const organ = ORGANS[selectedOrganId] || ORGANS.pancreas;
   const [activeSystemId, setActiveSystemId] = useState(organ.systemId);
   const [layers, setLayers] = useState<AnatomyLayer[]>(['organs']);
-  const [viewMode, setViewMode] = useState<'3D' | 'AR'>('3D');
+  const [viewMode, setViewMode] = useState<'2D' | 'GRID'>('2D');
   const [angle, setAngle] = useState<ViewAngle>('front');
   const [comparison, setComparison] = useState<'normal' | 'pathology'>('normal');
   const [zoom, setZoom] = useState(1);
@@ -78,10 +78,34 @@ export function AnatomyView({
   const [rotationDeg, setRotationDeg] = useState(0);
   const [activeHierarchyLevel, setActiveHierarchyLevel] = useState(3);
   const [cellularModalOpen, setCellularModalOpen] = useState(false);
+  const [anatomyAssets, setAnatomyAssets] = useState<
+    Array<{
+      id: string;
+      entity_id: string | null;
+      disease_id: string | null;
+      title: string;
+      title_uz: string | null;
+      asset_kind: string;
+      change_role: string;
+      image_url: string;
+      source_name: string;
+      author_org: string;
+      license: string;
+      scientific_note_uz: string | null;
+      scientific_note_en: string | null;
+    }>
+  >([]);
 
   useEffect(() => {
     setActiveSystemId(organ.systemId);
   }, [organ.systemId]);
+
+  useEffect(() => {
+    fetch('/api/anatomy/assets')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Failed'))))
+      .then((d: { items: typeof anatomyAssets }) => setAnatomyAssets(d.items))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!autoRotate) return;
@@ -259,10 +283,10 @@ export function AnatomyView({
           </span>
         </nav>
 
-        {/* INTERACTIVE 3D FULL-BODY VIEWPORT */}
+        {/* INTERACTIVE 2D ANATOMY ATLAS VIEWPORT */}
         <section className="relative flex-1 min-h-[560px] rounded-md bg-app-surface-lowest border border-app-border overflow-hidden grid grid-cols-[auto_1fr] p-4 gap-4">
-          {/* AR / Spatial Grid Overlay */}
-          {viewMode === 'AR' && (
+          {/* Coordinate Grid Overlay */}
+          {viewMode === 'GRID' && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 opacity-25"
@@ -278,25 +302,27 @@ export function AnatomyView({
           <div className="flex flex-col gap-2 z-10">
             <button
               type="button"
-              onClick={() => setViewMode('3D')}
+              onClick={() => setViewMode('2D')}
               className={`w-10 h-10 rounded text-xs font-semibold font-label transition-colors ${
-                viewMode === '3D'
+                viewMode === '2D'
                   ? 'bg-electric-blue text-[#060E1F]'
                   : 'bg-app-surface-low border border-app-border text-app-text hover:border-app-border-active'
               }`}
+              title={locale === 'uz' ? '2D Anatomiya Atlasi' : '2D Anatomy Atlas'}
             >
-              3D
+              2D
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('AR')}
-              className={`w-10 h-10 rounded text-xs font-semibold font-label transition-colors ${
-                viewMode === 'AR'
+              onClick={() => setViewMode('GRID')}
+              className={`w-10 h-10 rounded text-[10px] font-semibold font-label transition-colors ${
+                viewMode === 'GRID'
                   ? 'bg-electric-blue text-[#060E1F]'
                   : 'bg-app-surface-low border border-app-border text-app-text hover:border-app-border-active'
               }`}
+              title={locale === 'uz' ? 'Koordinata panjarasi' : 'Coordinate grid'}
             >
-              AR
+              Grid
             </button>
             <div className="h-px bg-app-border/60 my-1" />
             <button
@@ -668,11 +694,50 @@ export function AnatomyView({
               </button>
             </div>
           </div>
+          {anatomyAssets.length > 0 && (
+            <div className="p-2.5 rounded bg-app-surface border border-app-border/60 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-cyan-accent">
+                <span>{locale === 'uz' ? '2D Tasvir manbalari va litsenziya' : '2D Asset Provenance'}</span>
+                <span className="font-mono text-app-text-muted">{anatomyAssets.length}</span>
+              </div>
+              {(() => {
+                const matched =
+                  anatomyAssets.find((a) => a.entity_id === organ.id) ||
+                  anatomyAssets.find((a) =>
+                    comparison === 'pathology' ? a.asset_kind === 'pathology' : a.asset_kind === 'full_body'
+                  ) ||
+                  anatomyAssets[0];
+                return (
+                  <div className="text-[11px] text-app-text-muted space-y-0.5 leading-snug">
+                    <div className="text-app-text font-medium">
+                      {locale === 'uz' && matched.title_uz ? matched.title_uz : matched.title}
+                    </div>
+                    <div>
+                      <span className="text-app-secondary-text">{locale === 'uz' ? 'Manba' : 'Source'}:</span>{' '}
+                      {matched.source_name} ({matched.author_org})
+                    </div>
+                    <div>
+                      <span className="text-app-secondary-text">{locale === 'uz' ? 'Litsenziya' : 'License'}:</span>{' '}
+                      {matched.license} ·{' '}
+                      <span className="font-mono text-cyan-accent">{matched.change_role}</span>
+                    </div>
+                    {(matched.scientific_note_uz || matched.scientific_note_en) && (
+                      <div className="text-[10px]">
+                        {locale === 'uz'
+                          ? matched.scientific_note_uz || matched.scientific_note_en
+                          : matched.scientific_note_en || matched.scientific_note_uz}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </div>
 
         <footer className="mt-auto pt-3 border-t border-app-border/60 flex items-center justify-between gap-2">
           <span className="text-[11px] text-app-text-muted truncate">
-            {locale === 'uz' ? 'Manba' : 'Source'}: {organ.source}
+            {locale === 'uz' ? '2D Atlas' : '2D Atlas'} · {organ.source}
           </span>
           <button
             type="button"

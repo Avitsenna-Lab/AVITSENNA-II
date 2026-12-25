@@ -10,6 +10,10 @@ import {
   ArrowLeft,
   LogOut,
   Brain,
+  Image as ImageIcon,
+  Database,
+  Heart,
+  Network,
 } from 'lucide-react';
 import { apiFetch, setSessionToken } from '../../lib/api';
 import { AdminAuthGate, AdminUserSession } from './AdminAuthGate';
@@ -23,6 +27,12 @@ import {
   AdminSourcesSection,
   AdminUsersSection,
 } from './AdminSections';
+import {
+  AdminAnatomySection,
+  AdminClinicalSection,
+  AdminOntologiesSection,
+  AdminSupportSection,
+} from './AdminPhase2Sections';
 
 export type AdminSubRoute =
   | 'dashboard'
@@ -30,7 +40,11 @@ export type AdminSubRoute =
   | 'biology'
   | 'relationships'
   | 'sources'
+  | 'anatomy'
+  | 'clinical'
+  | 'ontologies'
   | 'imports'
+  | 'support'
   | 'users'
   | 'audit';
 
@@ -49,7 +63,11 @@ const ADMIN_NAV: { id: AdminSubRoute; label: string; icon: typeof LayoutDashboar
   { id: 'biology', label: 'Biological Entities', icon: Dna },
   { id: 'relationships', label: 'Relationships', icon: GitBranch },
   { id: 'sources', label: 'Sources & Evidence', icon: BookOpen },
+  { id: 'anatomy', label: '2D Anatomy Assets', icon: ImageIcon },
+  { id: 'clinical', label: 'Clinical Data', icon: Database },
+  { id: 'ontologies', label: 'MONDO & Adapters', icon: Network },
   { id: 'imports', label: 'Dataset Imports', icon: Upload },
+  { id: 'support', label: 'Support & Ledger', icon: Heart },
   { id: 'users', label: 'Users & Roles', icon: Users, perm: 'users:read' },
   { id: 'audit', label: 'Audit Logs', icon: ShieldAlert, perm: 'audit:read' },
 ];
@@ -151,7 +169,11 @@ export function AdminPanel({
           {subRoute === 'biology' && <AdminBiologySection user={session} />}
           {subRoute === 'relationships' && <AdminRelationshipsSection user={session} />}
           {subRoute === 'sources' && <AdminSourcesSection user={session} />}
+          {subRoute === 'anatomy' && <AdminAnatomySection user={session} />}
+          {subRoute === 'clinical' && <AdminClinicalSection user={session} />}
+          {subRoute === 'ontologies' && <AdminOntologiesSection user={session} />}
           {subRoute === 'imports' && <AdminImportsSection user={session} />}
+          {subRoute === 'support' && <AdminSupportSection user={session} />}
           {subRoute === 'users' && <AdminUsersSection user={session} />}
           {subRoute === 'audit' && <AdminAuditSection />}
         </main>

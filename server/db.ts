@@ -309,6 +309,259 @@ export function runMigrations(db: DatabaseSync) {
         END;
       `,
     },
+    {
+      version: 2,
+      name: 'phase1_anatomy_clinical_twin_research_support',
+      sql: `
+        CREATE TABLE IF NOT EXISTS anatomy_assets (
+          id TEXT PRIMARY KEY,
+          entity_id TEXT,
+          disease_id TEXT,
+          title TEXT NOT NULL,
+          title_uz TEXT,
+          asset_kind TEXT NOT NULL DEFAULT 'organ',
+          view_side TEXT NOT NULL DEFAULT 'front',
+          change_role TEXT NOT NULL DEFAULT 'reference',
+          image_url TEXT NOT NULL,
+          source_name TEXT NOT NULL,
+          author_org TEXT NOT NULL,
+          license TEXT NOT NULL,
+          attribution_url TEXT,
+          scientific_note_uz TEXT,
+          scientific_note_en TEXT,
+          is_uploaded INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (entity_id) REFERENCES biological_entities(id) ON DELETE SET NULL,
+          FOREIGN KEY (disease_id) REFERENCES diseases(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_anatomy_entity ON anatomy_assets(entity_id);
+        CREATE INDEX IF NOT EXISTS idx_anatomy_disease ON anatomy_assets(disease_id);
+        CREATE INDEX IF NOT EXISTS idx_anatomy_kind ON anatomy_assets(asset_kind);
+
+        CREATE TABLE IF NOT EXISTS clinical_datasets (
+          id TEXT PRIMARY KEY,
+          slug TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
+          data_origin_type TEXT NOT NULL,
+          source_name TEXT NOT NULL,
+          source_url TEXT,
+          license TEXT NOT NULL,
+          terms_summary TEXT,
+          dataset_version TEXT,
+          access_status TEXT NOT NULL DEFAULT 'catalog_only',
+          deidentification_status TEXT NOT NULL,
+          estimated_available_records INTEGER,
+          imported_record_count INTEGER NOT NULL DEFAULT 0,
+          imported_observation_count INTEGER NOT NULL DEFAULT 0,
+          last_import_at TEXT,
+          notes_uz TEXT,
+          notes_en TEXT,
+          created_by TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_clinds_origin ON clinical_datasets(data_origin_type);
+
+        CREATE TABLE IF NOT EXISTS clinical_patients (
+          id TEXT PRIMARY KEY,
+          dataset_id TEXT NOT NULL,
+          anonymized_patient_code TEXT NOT NULL,
+          data_origin_type TEXT NOT NULL,
+          birth_year INTEGER,
+          biological_sex TEXT,
+          region_code TEXT,
+          summary_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL,
+          UNIQUE (dataset_id, anonymized_patient_code),
+          FOREIGN KEY (dataset_id) REFERENCES clinical_datasets(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_clinpat_dataset ON clinical_patients(dataset_id);
+        CREATE INDEX IF NOT EXISTS idx_clinpat_origin ON clinical_patients(data_origin_type);
+
+        CREATE TABLE IF NOT EXISTS clinical_observations (
+          id TEXT PRIMARY KEY,
+          patient_id TEXT NOT NULL,
+          dataset_id TEXT NOT NULL,
+          observation_type TEXT NOT NULL,
+          code_system TEXT,
+          code_value TEXT,
+          label TEXT NOT NULL,
+          numeric_value REAL,
+          value_text TEXT,
+          unit TEXT,
+          reference_range TEXT,
+          observed_at TEXT,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (patient_id) REFERENCES clinical_patients(id) ON DELETE CASCADE,
+          FOREIGN KEY (dataset_id) REFERENCES clinical_datasets(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_clinobs_patient_time ON clinical_observations(patient_id, observed_at);
+        CREATE INDEX IF NOT EXISTS idx_clinobs_dataset_type ON clinical_observations(dataset_id, observation_type);
+        CREATE INDEX IF NOT EXISTS idx_clinobs_code ON clinical_observations(code_value);
+
+        CREATE TABLE IF NOT EXISTS human_twins (
+          id TEXT PRIMARY KEY,
+          owner_user_id TEXT NOT NULL,
+          display_label TEXT NOT NULL,
+          birth_year INTEGER,
+          biological_sex TEXT,
+          height_cm REAL,
+          weight_kg REAL,
+          genetic_notes TEXT,
+          lifestyle_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_twins_owner ON human_twins(owner_user_id);
+
+        CREATE TABLE IF NOT EXISTS human_twin_records (
+          id TEXT PRIMARY KEY,
+          twin_id TEXT NOT NULL,
+          record_type TEXT NOT NULL,
+          label TEXT NOT NULL,
+          code_value TEXT,
+          numeric_value REAL,
+          value_text TEXT,
+          unit TEXT,
+          recorded_at TEXT NOT NULL,
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (twin_id) REFERENCES human_twins(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_twinrec_twin_time ON human_twin_records(twin_id, recorded_at DESC);
+
+        CREATE TABLE IF NOT EXISTS simulation_models (
+          id TEXT PRIMARY KEY,
+          slug TEXT NOT NULL UNIQUE,
+          name_uz TEXT NOT NULL,
+          name_en TEXT NOT NULL,
+          scale_chain TEXT NOT NULL DEFAULT '[]',
+          disease_id TEXT,
+          evidence_status TEXT NOT NULL DEFAULT 'educational_model',
+          scientific_basis_uz TEXT,
+          scientific_basis_en TEXT,
+          limitations_uz TEXT,
+          limitations_en TEXT,
+          parameters_json TEXT NOT NULL DEFAULT '[]',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (disease_id) REFERENCES diseases(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS research_hypotheses (
+          id TEXT PRIMARY KEY,
+          query_text TEXT NOT NULL,
+          disease_id TEXT,
+          twin_id TEXT,
+          evidence_tier TEXT NOT NULL,
+          summary_uz TEXT NOT NULL,
+          supporting_refs_json TEXT NOT NULL DEFAULT '[]',
+          contradictory_refs_json TEXT NOT NULL DEFAULT '[]',
+          limitations_uz TEXT,
+          created_by TEXT,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (disease_id) REFERENCES diseases(id) ON DELETE SET NULL,
+          FOREIGN KEY (twin_id) REFERENCES human_twins(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_res_tier ON research_hypotheses(evidence_tier);
+
+        CREATE TABLE IF NOT EXISTS site_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_by TEXT,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS funding_ledger (
+          id TEXT PRIMARY KEY,
+          entry_type TEXT NOT NULL,
+          amount REAL NOT NULL,
+          currency TEXT NOT NULL DEFAULT 'UZS',
+          category TEXT NOT NULL,
+          description_uz TEXT NOT NULL,
+          recorded_date TEXT NOT NULL,
+          reference_note TEXT,
+          created_by TEXT,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_funding_date ON funding_ledger(recorded_date DESC);
+      `,
+    },
+    {
+      version: 3,
+      name: 'ontology_releases_import_logs_universal_bio_model',
+      sql: `
+        CREATE TABLE IF NOT EXISTS ontology_versions (
+          id TEXT PRIMARY KEY,
+          source_id TEXT NOT NULL,
+          version TEXT NOT NULL,
+          release_date TEXT,
+          license TEXT,
+          filename TEXT NOT NULL,
+          file_sha256 TEXT NOT NULL,
+          terms_count INTEGER NOT NULL DEFAULT 0,
+          obsolete_count INTEGER NOT NULL DEFAULT 0,
+          edges_count INTEGER NOT NULL DEFAULT 0,
+          duplicate_disease_matches INTEGER NOT NULL DEFAULT 0,
+          notes_json TEXT NOT NULL DEFAULT '[]',
+          imported_by TEXT,
+          imported_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ontver_source ON ontology_versions(source_id, imported_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_ontver_hash ON ontology_versions(file_sha256);
+
+        CREATE TABLE IF NOT EXISTS ontology_terms (
+          id TEXT PRIMARY KEY,
+          ontology_source TEXT NOT NULL,
+          version_id TEXT NOT NULL,
+          label TEXT NOT NULL,
+          definition TEXT,
+          synonyms_json TEXT NOT NULL DEFAULT '[]',
+          xrefs_json TEXT NOT NULL DEFAULT '[]',
+          is_obsolete INTEGER NOT NULL DEFAULT 0,
+          replaced_by_id TEXT,
+          consider_ids_json TEXT NOT NULL DEFAULT '[]',
+          linked_disease_id TEXT,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (version_id) REFERENCES ontology_versions(id) ON DELETE CASCADE,
+          FOREIGN KEY (linked_disease_id) REFERENCES diseases(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ontterm_label ON ontology_terms(label COLLATE NOCASE);
+        CREATE INDEX IF NOT EXISTS idx_ontterm_source ON ontology_terms(ontology_source, is_obsolete);
+        CREATE INDEX IF NOT EXISTS idx_ontterm_disease ON ontology_terms(linked_disease_id);
+        CREATE INDEX IF NOT EXISTS idx_ontterm_replaced ON ontology_terms(replaced_by_id);
+
+        CREATE TABLE IF NOT EXISTS ontology_edges (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          version_id TEXT NOT NULL,
+          subject_id TEXT NOT NULL,
+          predicate TEXT NOT NULL,
+          object_id TEXT NOT NULL,
+          ontology_source TEXT NOT NULL,
+          UNIQUE (version_id, subject_id, predicate, object_id),
+          FOREIGN KEY (version_id) REFERENCES ontology_versions(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_ontedge_sub ON ontology_edges(subject_id);
+        CREATE INDEX IF NOT EXISTS idx_ontedge_obj ON ontology_edges(object_id);
+
+        CREATE TABLE IF NOT EXISTS import_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          import_job_id TEXT,
+          ontology_version_id TEXT,
+          severity TEXT NOT NULL DEFAULT 'warning',
+          row_ref TEXT,
+          message TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_implog_job ON import_logs(import_job_id);
+        CREATE INDEX IF NOT EXISTS idx_implog_ont ON import_logs(ontology_version_id);
+      `,
+    },
   ];
 
   for (const m of migrations) {
@@ -326,6 +579,21 @@ export function runMigrations(db: DatabaseSync) {
       }
     }
   }
+
+  // Safely add new columns to pre-existing v1/v2 tables (idempotent)
+  const ensureColumn = (table: string, col: string, defSql: string) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === col)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${defSql};`);
+    }
+  };
+  ensureColumn('import_jobs', 'file_sha256', 'TEXT');
+  ensureColumn('import_jobs', 'source_version', 'TEXT');
+  ensureColumn('import_jobs', 'resume_cursor', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('biological_entities', 'synonyms_json', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn('biological_entities', 'biological_function', 'TEXT');
+  ensureColumn('biological_entities', 'evidence_level', "TEXT NOT NULL DEFAULT 'established'");
+  ensureColumn('biological_entities', 'version', 'INTEGER NOT NULL DEFAULT 1');
 }
 
 export function syncDiseaseFts(db: DatabaseSync, diseaseId: string) {

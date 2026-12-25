@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, downloadProtectedFile } from '../../lib/api';
 import { DiseaseFormModal } from './DiseaseFormModal';
+import { AdminDiseaseMergeBar } from './AdminPhase2Sections';
 import type { AdminUserSession } from './AdminAuthGate';
 
 interface CategoryRow {
@@ -384,6 +385,13 @@ export function AdminDiseasesSection({ user }: { user: AdminUserSession }) {
         <div className="px-3 py-2 rounded bg-app-surface-high border border-app-border-active text-xs text-cyan-accent">
           {toast}
         </div>
+      )}
+
+      {canWrite && canDelete && (
+        <AdminDiseaseMergeBar
+          diseases={items.filter((i) => !i.is_deleted)}
+          onMerged={fetchList}
+        />
       )}
 
       {/* Filter Toolbar */}

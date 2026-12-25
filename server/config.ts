@@ -9,6 +9,7 @@ export const DATA_DIR = process.env.AVITSENNA_DATA_DIR
 
 export const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
+export const ANATOMY_UPLOADS_DIR = path.join(DATA_DIR, 'anatomy-uploads');
 
 export const DB_PATH = process.env.AVITSENNA_DB_PATH
   ? path.resolve(process.env.AVITSENNA_DB_PATH)
@@ -16,6 +17,7 @@ export const DB_PATH = process.env.AVITSENNA_DB_PATH
 
 export const PORT = Number(process.env.PORT || 3000);
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
+export const MAX_IMAGE_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
 export const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
 // Optional server-side env passcode override for emergency/initial admin unlock.
@@ -26,7 +28,7 @@ export const TOKEN_PEPPER =
   process.env.AVITSENNA_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 export function ensureDataDirs() {
-  for (const dir of [DATA_DIR, BACKUPS_DIR, UPLOADS_DIR]) {
+  for (const dir of [DATA_DIR, BACKUPS_DIR, UPLOADS_DIR, ANATOMY_UPLOADS_DIR]) {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
@@ -55,12 +57,15 @@ export type Permission =
   | 'relationships:write'
   | 'sources:write'
   | 'sources:verify'
+  | 'anatomy:write'
+  | 'clinical:write'
   | 'imports:manage'
   | 'imports:approve'
   | 'users:read'
   | 'users:manage'
   | 'audit:read'
-  | 'backup:manage';
+  | 'backup:manage'
+  | 'settings:manage';
 
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   super_admin: [
@@ -74,12 +79,15 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'relationships:write',
     'sources:write',
     'sources:verify',
+    'anatomy:write',
+    'clinical:write',
     'imports:manage',
     'imports:approve',
     'users:read',
     'users:manage',
     'audit:read',
     'backup:manage',
+    'settings:manage',
   ],
   admin: [
     'dashboard:read',
@@ -92,11 +100,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'relationships:write',
     'sources:write',
     'sources:verify',
+    'anatomy:write',
+    'clinical:write',
     'imports:manage',
     'imports:approve',
     'users:read',
     'audit:read',
     'backup:manage',
+    'settings:manage',
   ],
   scientific_editor: [
     'dashboard:read',
@@ -105,6 +116,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'biology:write',
     'relationships:write',
     'sources:write',
+    'anatomy:write',
   ],
   scientific_reviewer: [
     'dashboard:read',
@@ -119,6 +131,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'imports:manage',
     'imports:approve',
     'sources:write',
+    'clinical:write',
   ],
   researcher: ['dashboard:read', 'diseases:read_internal'],
 };

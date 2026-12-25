@@ -8,9 +8,9 @@ import AdmZip from 'adm-zip';
 import { extractText } from 'unpdf';
 import { normalizeName, slugify } from '../schemas.ts';
 import { syncDiseaseFts } from '../db.ts';
-import { AuthUser, writeAuditLog } from '../auth.ts';
+import { type AuthUser, writeAuditLog } from '../auth.ts';
 
-export type SupportedFormat = 'json' | 'csv' | 'xlsx' | 'xml' | 'pdf' | 'zip';
+export type SupportedFormat = 'json' | 'csv' | 'tsv' | 'xlsx' | 'xml' | 'obo' | 'pdf' | 'zip';
 
 export interface NormalizedImportRecord {
   official_name: string;
@@ -197,10 +197,12 @@ function normalizeRawObject(raw: Record<string, unknown>, sourceLocation?: strin
 
 export function detectFormat(filename: string): SupportedFormat | null {
   const ext = path.extname(filename).toLowerCase();
-  if (ext === '.json') return 'json';
+  if (ext === '.json' || ext === '.obograph') return 'json';
   if (ext === '.csv') return 'csv';
+  if (ext === '.tsv') return 'tsv';
   if (ext === '.xlsx') return 'xlsx';
   if (ext === '.xml') return 'xml';
+  if (ext === '.obo') return 'obo';
   if (ext === '.pdf') return 'pdf';
   if (ext === '.zip') return 'zip';
   return null;
@@ -244,13 +246,15 @@ export async function parseBufferByFormat(
     };
   }
 
-  if (format === 'csv') {
-    const records = parseCsv(buffer.toString('utf8'), {
+  if (format === 'csv' || format === 'tsv') {
+    const records = parseCsv(buffer.toString('utf8').replace(/^\uFEFF/, ''), {
       columns: true,
+      delimiter: format === 'tsv' ? '\t' : ',',
       skip_empty_lines: true,
       trim: true,
       relax_column_count: true,
     }) as Record<string, unknown>[];
+    if (format === 'tsv') notes.push(`Parsed ${records.length} rows using TSV delimiter.`);
     return {
       rawRecords: records.map((r, i) => normalizeRawObject(r, `${loc}#row-${i + 2}`)),
       notes,
@@ -301,6 +305,50 @@ export async function parseBufferByFormat(
       rawRecords: items.map((r, i) => normalizeRawObject(r, `${loc}#xml-${i + 1}`)),
       notes,
     };
+  }
+
+  if (format === 'obo') {
+    const text = buffer.toString('utf8');
+    const blocks = text.split(/\r?\n\[Term\]\r?\n/).slice(1);
+    const out: NormalizedImportRecord[] = [];
+    blocks.forEach((block, i) => {
+      const stopIdx = block.search(/\r?\n\[[A-Za-z]+\]\r?\n/);
+      const body = stopIdx >= 0 ? block.slice(0, stopIdx) : block;
+      const raw: Record<string, unknown> = { synonyms: [] as string[] };
+      let obsolete = false;
+      for (const line of body.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (trimmed === 'is_obsolete: true') {
+          obsolete = true;
+          break;
+        }
+        if (trimmed.startsWith('id: ')) {
+          const val = trimmed.slice(4).trim();
+          if (/^MONDO:/i.test(val)) raw.mondo_id = val;
+          else if (/^DOID:/i.test(val)) raw.doid = val;
+          else raw.id = val;
+        } else if (trimmed.startsWith('name: ')) {
+          raw.official_name = trimmed.slice(6).trim();
+        } else if (trimmed.startsWith('def: ')) {
+          const m = trimmed.match(/^def:\s*"((?:\\.|[^"\\])*)"/);
+          raw.definition = m ? m[1].replace(/\\"/g, '"') : trimmed.slice(5).trim();
+        } else if (trimmed.startsWith('synonym: ')) {
+          const m = trimmed.match(/^synonym:\s*"((?:\\.|[^"\\])*)"/);
+          if (m) (raw.synonyms as string[]).push(m[1]);
+        } else if (trimmed.startsWith('xref: ICD10CM:') || trimmed.startsWith('xref: ICD10:')) {
+          raw.icd10_code = trimmed.replace(/^xref:\s*ICD10(?:CM)?:/i, '').trim().split(/\s+/)[0];
+        } else if (trimmed.startsWith('xref: ICD11:')) {
+          raw.icd11_code = trimmed.replace(/^xref:\s*ICD11:/i, '').trim().split(/\s+/)[0];
+        } else if (trimmed.startsWith('xref: DOID:')) {
+          raw.doid = trimmed.replace(/^xref:\s*/i, '').trim().split(/\s+/)[0];
+        }
+      }
+      if (!obsolete && raw.official_name) {
+        out.push(normalizeRawObject(raw, `${loc}#term-${i + 1}`));
+      }
+    });
+    notes.push(`Parsed ${out.length} non-obsolete [Term] records from OBO ontology format.`);
+    return { rawRecords: out, notes };
   }
 
   if (format === 'pdf') {
@@ -458,12 +506,26 @@ export async function stageImportJob(
     buffer: Buffer;
     filename: string;
     adapterName?: string;
+    sourceVersion?: string;
     actor: AuthUser;
+    allowDuplicateHash?: boolean;
   }
 ) {
   const format = detectFormat(params.filename);
   if (!format) {
-    throw new Error('Unsupported file format. Allowed: JSON, CSV, XLSX, XML, PDF, ZIP.');
+    throw new Error('Unsupported file format. Allowed: JSON, CSV, TSV, XLSX, XML, OBO, PDF, ZIP.');
+  }
+
+  const sha256 = crypto.createHash('sha256').update(params.buffer).digest('hex');
+  if (!params.allowDuplicateHash) {
+    const prior = db
+      .prepare("SELECT id, filename, status, created_at FROM import_jobs WHERE file_sha256 = ? AND status IN ('preview', 'applied') LIMIT 1")
+      .get(sha256) as { id: string; filename: string; status: string; created_at: string } | undefined;
+    if (prior) {
+      throw new Error(
+        `Duplicate file detected (SHA-256 matches job ${prior.id}: "${prior.filename}", status: ${prior.status}). Pass allowDuplicateHash=true to re-stage.`
+      );
+    }
   }
 
   const { rawRecords, notes } = await parseBufferByFormat(params.buffer, params.filename, format);
@@ -497,8 +559,8 @@ export async function stageImportJob(
       id, filename, file_format, file_size, adapter_name, status,
       total_records, valid_records, duplicate_records, conflict_records,
       missing_field_summary, validation_errors, preview_records, source_metadata,
-      created_by, created_at
-    ) VALUES (?, ?, ?, ?, ?, 'preview', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      file_sha256, source_version, created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, 'preview', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     jobId,
     safeName,
@@ -512,10 +574,20 @@ export async function stageImportJob(
     JSON.stringify(missingFieldSummary),
     JSON.stringify(validationErrors.slice(0, 100)),
     JSON.stringify(annotated.slice(0, 500)),
-    JSON.stringify({ notes, uploadedAt: now }),
+    JSON.stringify({ notes, uploadedAt: now, sha256, truncatedPreview: annotated.length > 500 }),
+    sha256,
+    params.sourceVersion || null,
     params.actor.email,
     now
   );
+
+  // Record granular validation/conflict entries into import_logs
+  const logStmt = db.prepare(
+    'INSERT INTO import_logs (import_job_id, severity, row_ref, message, created_at) VALUES (?, ?, ?, ?, ?)'
+  );
+  validationErrors.slice(0, 100).forEach((msg) => {
+    logStmt.run(jobId, 'error', safeName, msg, now);
+  });
 
   writeAuditLog(db, {
     actor: params.actor,

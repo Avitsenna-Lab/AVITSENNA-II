@@ -5,9 +5,14 @@ import {
   RotateCcw,
   BookOpen,
   ExternalLink,
+  Lock,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { Locale } from '../types';
 import { QUIZ_QUESTIONS } from '../data/biomedicalData';
+import { apiFetch } from '../lib/api';
+import type { AdminUserSession } from './admin/AdminAuthGate';
 
 /* ---------------- TAHLIL / LAB ANALYSIS ---------------- */
 export function AnalysisView({ locale }: { locale: Locale }) {
@@ -192,7 +197,15 @@ export function AnalysisView({ locale }: { locale: Locale }) {
 /* ---------------- INSON EGIZAGI / DIGITAL HUMAN TWIN ---------------- */
 const TWIN_KEY = 'avitsenna_twin_profile_v1';
 
-export function HumanTwinView({ locale }: { locale: Locale }) {
+export function HumanTwinView({
+  locale,
+  session,
+  onOpenAdmin,
+}: {
+  locale: Locale;
+  session?: AdminUserSession | null;
+  onOpenAdmin?: () => void;
+}) {
   const [metrics, setMetrics] = useState(() => {
     try {
       const saved = window.localStorage.getItem(TWIN_KEY);
@@ -202,6 +215,18 @@ export function HumanTwinView({ locale }: { locale: Locale }) {
     }
     return { sleepHours: 7, waterLiters: 2.1, steps: 6400, stress: 4 };
   });
+  const [twins, setTwins] = useState<
+    Array<{ id: string; display_label: string; birth_year: number | null; biological_sex: string | null; record_count?: number }>
+  >([]);
+  const [activeTwinId, setActiveTwinId] = useState<string>('');
+  const [records, setRecords] = useState<
+    Array<{ id: string; record_type: string; label: string; numeric_value: number | null; value_text: string | null; unit: string | null; recorded_at: string }>
+  >([]);
+  const [newTwinName, setNewTwinName] = useState('');
+  const [newRecLabel, setNewRecLabel] = useState('');
+  const [newRecValue, setNewRecValue] = useState('');
+  const [newRecUnit, setNewRecUnit] = useState('');
+  const [twinStatus, setTwinStatus] = useState('');
 
   useEffect(() => {
     try {
@@ -210,6 +235,88 @@ export function HumanTwinView({ locale }: { locale: Locale }) {
       // ignore storage errors
     }
   }, [metrics]);
+
+  useEffect(() => {
+    if (!session) {
+      setTwins([]);
+      setRecords([]);
+      setActiveTwinId('');
+      return;
+    }
+    apiFetch<{ items: typeof twins }>('/api/twin/profiles')
+      .then((d) => {
+        setTwins(d.items);
+        if (d.items[0] && !activeTwinId) setActiveTwinId(d.items[0].id);
+      })
+      .catch(() => {});
+  }, [session, activeTwinId]);
+
+  useEffect(() => {
+    if (!session || !activeTwinId) {
+      setRecords([]);
+      return;
+    }
+    apiFetch<{ items: typeof records }>(`/api/twin/profiles/${encodeURIComponent(activeTwinId)}/records`)
+      .then((d) => setRecords(d.items))
+      .catch(() => {});
+  }, [session, activeTwinId]);
+
+  const handleCreateTwin = async () => {
+    if (!newTwinName.trim()) return;
+    try {
+      const res = await apiFetch<{ item: { id: string; display_label: string; birth_year: number | null; biological_sex: string | null } }>(
+        '/api/twin/profiles',
+        {
+          method: 'POST',
+          body: JSON.stringify({ display_label: newTwinName.trim() }),
+        }
+      );
+      setTwins((prev) => [{ ...res.item, record_count: 0 }, ...prev]);
+      setActiveTwinId(res.item.id);
+      setNewTwinName('');
+      setTwinStatus(locale === 'uz' ? 'Shaxsiy egizak profili yaratildi.' : 'Twin profile created.');
+    } catch (err) {
+      setTwinStatus(err instanceof Error ? err.message : 'Error');
+    }
+  };
+
+  const handleAddRecord = async () => {
+    if (!activeTwinId || !newRecLabel.trim()) return;
+    try {
+      const num = newRecValue.trim() !== '' && Number.isFinite(Number(newRecValue)) ? Number(newRecValue) : null;
+      const res = await apiFetch<{ item: (typeof records)[number] }>(
+        `/api/twin/profiles/${encodeURIComponent(activeTwinId)}/records`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            record_type: 'biomarker',
+            label: newRecLabel.trim(),
+            numeric_value: num,
+            value_text: num === null ? newRecValue.trim() || null : null,
+            unit: newRecUnit.trim() || null,
+          }),
+        }
+      );
+      setRecords((prev) => [res.item, ...prev]);
+      setNewRecLabel('');
+      setNewRecValue('');
+      setNewRecUnit('');
+    } catch (err) {
+      setTwinStatus(err instanceof Error ? err.message : 'Error');
+    }
+  };
+
+  const handleDeleteRecord = async (recordId: string) => {
+    if (!activeTwinId) return;
+    try {
+      await apiFetch(`/api/twin/profiles/${encodeURIComponent(activeTwinId)}/records/${encodeURIComponent(recordId)}`, {
+        method: 'DELETE',
+      });
+      setRecords((prev) => prev.filter((r) => r.id !== recordId));
+    } catch {
+      // ignore
+    }
+  };
 
   const organLoads = [
     {
@@ -232,16 +339,145 @@ export function HumanTwinView({ locale }: { locale: Locale }) {
 
   return (
     <div className="flex-1 p-4 max-w-[1440px] w-full mx-auto flex flex-col gap-4">
-      <div className="rounded-md bg-app-surface-low border border-app-border p-4">
-        <h1 className="font-headline text-[20px] font-bold text-app-text">
-          {locale === 'uz' ? 'Inson Egizagi (Raqamli Profil)' : 'Digital Human Twin'}
-        </h1>
-        <p className="text-xs text-app-text-muted">
-          {locale === 'uz'
-            ? "Kunlik odatlarni o'zgartirib, organ tizimlariga tushadigan yuklamani kuzating (brauzerda saqlanadi)."
-            : 'Adjust daily parameters to estimate organ system workload (saved locally).'}
-        </p>
+      <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-headline text-[20px] font-bold text-app-text">
+            {locale === 'uz' ? 'Inson Egizagi (Shaxsiy Profil)' : 'Personal Human Twin'}
+          </h1>
+          <p className="text-xs text-app-text-muted">
+            {locale === 'uz'
+              ? "Shaxsiy kuzatuv yozuvlari ommaviy kasalliklar bazasidan to‘liq ajratilgan va faqat profil egasiga ko‘rinadi."
+              : 'Personal twin records are strictly isolated from the public disease knowledge base and visible only to the authenticated owner.'}
+          </p>
+        </div>
+        {!session && onOpenAdmin && (
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-app-surface border border-app-border-active text-xs font-semibold text-cyan-accent hover:bg-app-surface-high shrink-0"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span>{locale === 'uz' ? 'Server profiliga kirish' : 'Sign in for private sync'}</span>
+          </button>
+        )}
       </div>
+
+      {/* AUTHENTICATED ISOLATED SERVER PROFILES */}
+      {session ? (
+        <div className="rounded-md bg-app-surface-low border border-cyan-accent/40 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-cyan-accent flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" />
+              <span>
+                {locale === 'uz'
+                  ? `Shaxsiy izolyatsiya qilingan egizak (${session.email})`
+                  : `Owner-isolated Twin Profiles (${session.email})`}
+              </span>
+            </div>
+            {twinStatus && <span className="text-[11px] text-normal-bright">{twinStatus}</span>}
+          </div>
+
+          <div className="flex flex-wrap gap-2 items-center">
+            <input
+              type="text"
+              value={newTwinName}
+              onChange={(e) => setNewTwinName(e.target.value)}
+              placeholder={locale === 'uz' ? 'Yangi egizak profil nomi...' : 'New twin profile label...'}
+              className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
+            />
+            <button
+              type="button"
+              onClick={handleCreateTwin}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-electric-blue text-[#060E1F] text-xs font-semibold"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{locale === 'uz' ? 'Yaratish' : 'Create'}</span>
+            </button>
+
+            {twins.length > 0 && (
+              <select
+                value={activeTwinId}
+                onChange={(e) => setActiveTwinId(e.target.value)}
+                className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text ml-auto"
+              >
+                {twins.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.display_label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {activeTwinId && (
+            <div className="space-y-2.5 pt-2 border-t border-app-border/60">
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px_100px_auto] gap-2">
+                <input
+                  type="text"
+                  value={newRecLabel}
+                  onChange={(e) => setNewRecLabel(e.target.value)}
+                  placeholder={locale === 'uz' ? 'Ko‘rsatkich (masalan: HbA1c, Pulse)' : 'Metric label (e.g., HbA1c)'}
+                  className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
+                />
+                <input
+                  type="text"
+                  value={newRecValue}
+                  onChange={(e) => setNewRecValue(e.target.value)}
+                  placeholder={locale === 'uz' ? 'Qiymat' : 'Value'}
+                  className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
+                />
+                <input
+                  type="text"
+                  value={newRecUnit}
+                  onChange={(e) => setNewRecUnit(e.target.value)}
+                  placeholder={locale === 'uz' ? 'Birlik' : 'Unit'}
+                  className="px-3 py-1.5 rounded bg-app-surface-lowest border border-app-border text-xs text-app-text"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddRecord}
+                  className="px-3 py-1.5 rounded bg-app-surface border border-app-border-active text-xs font-semibold text-cyan-accent"
+                >
+                  {locale === 'uz' ? 'Qo‘shish' : 'Log'}
+                </button>
+              </div>
+              {records.length === 0 ? (
+                <p className="text-xs text-app-text-muted">
+                  {locale === 'uz' ? 'Hozircha shaxsiy kuzatuv yozuvlari yo‘q.' : 'No personal records logged yet.'}
+                </p>
+              ) : (
+                <ul className="divide-y divide-app-border/50 text-xs">
+                  {records.map((r) => (
+                    <li key={r.id} className="py-1.5 flex items-center justify-between gap-2">
+                      <div>
+                        <span className="font-semibold text-app-text">{r.label}</span>{' '}
+                        <span className="font-mono text-cyan-accent">
+                          {r.numeric_value !== null ? r.numeric_value : r.value_text} {r.unit || ''}
+                        </span>
+                        <span className="text-[11px] text-app-text-muted ml-2 font-mono">{r.recorded_at}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRecord(r.id)}
+                        className="text-pathology-bright hover:opacity-80"
+                        aria-label="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="rounded bg-app-surface border border-app-border/70 px-3.5 py-2 text-xs text-app-text-muted">
+          {locale === 'uz'
+            ? "Quyidagi slayderlar faqat brauzerda mahalliy ko‘rish uchun ishlaydi (ommaviy bazaga yozilmaydi). Serverda shaxsiy himoyalangan egizak yaratish uchun tizimga kiring."
+            : 'The sliders below run as a local browser preview only (never saved to the public KB). Sign in to create a server-isolated Personal Human Twin.'}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
         <div className="rounded-md bg-app-surface-low border border-app-border p-4 flex flex-col gap-4">

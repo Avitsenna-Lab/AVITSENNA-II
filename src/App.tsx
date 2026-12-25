@@ -13,6 +13,9 @@ import {
 } from './components/SecondaryViews';
 import { AdminPanel, AdminSubRoute } from './components/admin/AdminPanel';
 import type { AdminUserSession } from './components/admin/AdminAuthGate';
+import { ClinicalDataView } from './components/ClinicalDataView';
+import { VirtualResearchView } from './components/VirtualResearchView';
+import { SupportView } from './components/SupportView';
 
 const BOOKMARKS_KEY = 'avitsenna_bookmarks_v1';
 const THEME_KEY = 'avitsenna_theme_v1';
@@ -23,7 +26,11 @@ const ADMIN_SUBS = new Set<AdminSubRoute>([
   'biology',
   'relationships',
   'sources',
+  'anatomy',
+  'clinical',
+  'ontologies',
   'imports',
+  'support',
   'users',
   'audit',
 ]);
@@ -44,10 +51,13 @@ function parseLocation(pathname: string): { isAdmin: boolean; adminSub: AdminSub
     '/diseases': 'diseases',
     '/biological-search': 'biological-search',
     '/simulation': 'simulation',
+    '/clinical-data': 'clinical-data',
+    '/research': 'research',
     '/analysis': 'analysis',
     '/human-twin': 'human-twin',
     '/education': 'education',
     '/data': 'data',
+    '/support': 'support',
   };
   return {
     isAdmin: false,
@@ -239,15 +249,27 @@ export default function App() {
         <SimulationView locale={locale} diseaseId={selectedDiseaseId} />
       )}
 
+      {activeRoute === 'clinical-data' && <ClinicalDataView locale={locale} />}
+
+      {activeRoute === 'research' && <VirtualResearchView locale={locale} />}
+
       {activeRoute === 'analysis' && <AnalysisView locale={locale} />}
 
-      {activeRoute === 'human-twin' && <HumanTwinView locale={locale} />}
+      {activeRoute === 'human-twin' && (
+        <HumanTwinView
+          locale={locale}
+          session={adminSession}
+          onOpenAdmin={() => navigateAdmin('dashboard')}
+        />
+      )}
 
       {activeRoute === 'education' && <EducationView locale={locale} />}
 
       {activeRoute === 'data' && (
         <EvidenceView locale={locale} initialFilter={evidenceFilter} />
       )}
+
+      {activeRoute === 'support' && <SupportView locale={locale} />}
     </div>
   );
 }

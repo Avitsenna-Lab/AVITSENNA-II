@@ -323,4 +323,423 @@ describe('AVITSENNA II API & Database Tests', () => {
     assert.equal(exp.status, 200);
     assert.ok(String(exp.data).includes("\"'=CMD|calc\""));
   });
+
+  it('parses OBO ontology files via import staging engine', async () => {
+    const obo = [
+      'format-version: 1.2',
+      '',
+      '[Term]',
+      'id: MONDO:0005090',
+      'name: schizophrenia',
+      'def: "A psychotic disorder characterized by disturbances in thought." [OMIM:181500]',
+      'xref: ICD10CM:F20',
+      'synonym: "dementia praecox" EXACT []',
+      '',
+      '[Term]',
+      'id: MONDO:0000001',
+      'name: obsolete entry',
+      'is_obsolete: true',
+    ].join('\n');
+    const form = new FormData();
+    form.append('file', new Blob([obo], { type: 'text/plain' }), 'mondo-sample.obo');
+    const res = await req('POST', '/api/admin/imports/upload', { token: adminToken, form });
+    assert.equal(res.status, 201);
+    assert.equal(res.data.job.file_format, 'obo');
+    assert.equal(res.data.job.total_records, 1);
+    assert.equal(res.data.job.preview_records[0].mondo_id, 'MONDO:0005090');
+    assert.equal(res.data.job.preview_records[0].icd10_code, 'F20');
+  });
+
+  it('merges duplicate diseases atomically and archives the secondary record', async () => {
+    const p = await req('POST', '/api/admin/diseases', {
+      token: adminToken,
+      body: { official_name: 'Primary Anemia', category_id: 'hematological', symptoms: ['Fatigue'] },
+    });
+    const s = await req('POST', '/api/admin/diseases', {
+      token: adminToken,
+      body: { official_name: 'Secondary Anemia Copy', category_id: 'hematological', etiology: 'Low ferritin', symptoms: ['Pallor', 'Fatigue'] },
+    });
+    const merge = await req('POST', '/api/admin/diseases/merge', {
+      token: adminToken,
+      body: { primary_id: p.data.disease.id, secondary_id: s.data.disease.id },
+    });
+    assert.equal(merge.status, 200);
+    assert.equal(merge.data.ok, true);
+    const merged = await req('GET', `/api/admin/diseases/${p.data.disease.id}`, { token: adminToken });
+    assert.equal(merged.data.disease.etiology, 'Low ferritin');
+    assert.deepEqual(merged.data.disease.symptoms.sort(), ['Fatigue', 'Pallor']);
+    const archived = await req('GET', `/api/admin/diseases/${s.data.disease.id}`, { token: adminToken });
+    assert.equal(archived.data.disease.is_deleted, true);
+  });
+
+  it('validates 2D anatomy image uploads (accepts real PNG, rejects SVG/spoofed files, enforces provenance)', async () => {
+    const initial = await req('GET', '/api/anatomy/assets');
+    assert.equal(initial.status, 200);
+    assert.ok(initial.data.items.length >= 5);
+
+    // Reject SVG upload
+    const svgForm = new FormData();
+    svgForm.append('title', 'Evil SVG');
+    svgForm.append('source_name', 'Test');
+    svgForm.append('author_org', 'Test');
+    svgForm.append('license', 'CC0');
+    svgForm.append('image', new Blob(['<svg onload=alert(1)></svg>'], { type: 'image/svg+xml' }), 'bad.svg');
+    const badSvg = await req('POST', '/api/admin/anatomy/assets', { token: adminToken, form: svgForm });
+    assert.equal(badSvg.status, 400);
+
+    // Reject spoofed PNG magic bytes
+    const fakeForm = new FormData();
+    fakeForm.append('title', 'Fake PNG');
+    fakeForm.append('source_name', 'Test');
+    fakeForm.append('author_org', 'Test');
+    fakeForm.append('license', 'CC0');
+    fakeForm.append('image', new Blob(['not actually a png at all'], { type: 'image/png' }), 'fake.png');
+    const badMagic = await req('POST', '/api/admin/anatomy/assets', { token: adminToken, form: fakeForm });
+    assert.equal(badMagic.status, 400);
+
+    // Accept valid PNG signature
+    const pngBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    ]);
+    const okForm = new FormData();
+    okForm.append('title', 'Valid Pancreas Diagram');
+    okForm.append('source_name', 'Wikimedia Test');
+    okForm.append('author_org', 'Open Anatomy');
+    okForm.append('license', 'CC BY 4.0');
+    okForm.append('asset_kind', 'organ');
+    okForm.append('change_role', 'primary');
+    okForm.append('image', new Blob([pngBytes], { type: 'image/png' }), 'ok.png');
+    const uploaded = await req('POST', '/api/admin/anatomy/assets', { token: adminToken, form: okForm });
+    assert.equal(uploaded.status, 201);
+    assert.ok(String(uploaded.data.item.image_url).startsWith('/api/anatomy/media/'));
+
+    // Cleanup uploaded test asset
+    const del = await req('DELETE', `/api/admin/anatomy/assets/${uploaded.data.item.id}`, { token: adminToken });
+    assert.equal(del.status, 200);
+
+    // Path traversal guard
+    const trav = await req('GET', '/api/anatomy/media/..%2F..%2Fserver%2Fconfig.ts');
+    assert.ok(trav.status === 400 || trav.status === 404);
+  });
+
+  it('tracks clinical datasets with honest zero counts and separates synthetic vs real imports', async () => {
+    const sum0 = await req('GET', '/api/clinical/summary');
+    assert.equal(sum0.status, 200);
+    assert.equal(sum0.data.totals.real_deidentified, 0);
+    assert.equal(sum0.data.totals.synthetic, 0);
+
+    const synDs = await req('POST', '/api/admin/clinical/datasets', {
+      token: adminToken,
+      body: {
+        name: 'Unit Test Synthetic Cohort',
+        data_origin_type: 'synthetic',
+        source_name: 'Synthea Test',
+        license: 'Apache-2.0',
+        deidentification_status: 'synthetic_generated',
+      },
+    });
+    assert.equal(synDs.status, 201);
+
+    const csv = [
+      'anonymized_patient_code,birth_year,biological_sex,icd10_code,observation_label,numeric_value,unit',
+      'SYN-001,1980,F,E11,HbA1c,7.4,%',
+      'SYN-002,1975,M,I10,Systolic BP,142,mmHg',
+    ].join('\n');
+    const form = new FormData();
+    form.append('file', new Blob([csv], { type: 'text/csv' }), 'patients.csv');
+    const imp = await req('POST', `/api/admin/clinical/datasets/${synDs.data.item.id}/import-patients`, {
+      token: adminToken,
+      form,
+    });
+    assert.equal(imp.status, 200);
+    assert.equal(imp.data.data_origin_type, 'synthetic');
+    assert.equal(imp.data.imported_or_updated_patients, 2);
+    assert.equal(imp.data.imported_observations, 2);
+
+    const sum1 = await req('GET', '/api/clinical/summary');
+    assert.equal(sum1.data.totals.synthetic, 2);
+    assert.equal(sum1.data.totals.real_deidentified, 0);
+  });
+
+  it('isolates Personal Human Twin profiles per authenticated owner', async () => {
+    const unauth = await req('GET', '/api/twin/profiles');
+    assert.equal(unauth.status, 401);
+
+    const twin = await req('POST', '/api/twin/profiles', {
+      token: adminToken,
+      body: { display_label: 'Admin Private Twin', birth_year: 1990 },
+    });
+    assert.equal(twin.status, 201);
+
+    const rec = await req('POST', `/api/twin/profiles/${twin.data.item.id}/records`, {
+      token: adminToken,
+      body: { record_type: 'biomarker', label: 'Glucose', numeric_value: 5.1, unit: 'mmol/L' },
+    });
+    assert.equal(rec.status, 201);
+
+    // Different user must not see or access admin's twin
+    const otherList = await req('GET', '/api/twin/profiles', { token: researcherToken });
+    assert.equal(otherList.status, 200);
+    assert.equal(otherList.data.items.length, 0);
+
+    const otherRead = await req('GET', `/api/twin/profiles/${twin.data.item.id}/records`, { token: researcherToken });
+    assert.equal(otherRead.status, 404);
+  });
+
+  it('runs deterministic local Virtual Patient Research and manages Support transparency ledger', async () => {
+    const sim = await req('GET', '/api/simulations/models');
+    assert.equal(sim.status, 200);
+    assert.ok(sim.data.items.length >= 2);
+
+    const res = await req('POST', '/api/research/analyze', {
+      body: { disease_id: 'diabetes' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.usesPaidApi, false);
+    assert.ok(Array.isArray(res.data.buckets.established_evidence));
+    assert.ok(Array.isArray(res.data.buckets.supporting_evidence));
+    assert.ok(Array.isArray(res.data.buckets.conflicting_evidence));
+    assert.ok(Array.isArray(res.data.buckets.hypothesis));
+    assert.ok(Array.isArray(res.data.buckets.insufficient_evidence));
+    assert.ok(Array.isArray(res.data.model_simulations));
+    assert.ok(res.data.buckets.established_evidence.length >= 1);
+    assert.ok(String(res.data.correlationDisclaimerUz).includes('Correlation ≠ Causation'));
+
+    // Reject javascript: URL in support settings
+    const badUrl = await req('PUT', '/api/admin/support/settings', {
+      token: adminToken,
+      body: { donation_url: 'javascript:alert(1)', donation_verified: true },
+    });
+    assert.equal(badUrl.status, 400);
+
+    const okSet = await req('PUT', '/api/admin/support/settings', {
+      token: adminToken,
+      body: {
+        donation_url: 'https://tirikchilik.uz/avitsenna',
+        donation_verified: true,
+        donation_note_uz: 'Ochiq loyihani qo‘llab-quvvatlang.',
+      },
+    });
+    assert.equal(okSet.status, 200);
+
+    const led = await req('POST', '/api/admin/support/ledger', {
+      token: adminToken,
+      body: {
+        entry_type: 'income',
+        amount: 150000,
+        currency: 'UZS',
+        category: 'Tirikchilik.uz',
+        description_uz: 'Server xarajati uchun ixtiyoriy yordam',
+      },
+    });
+    assert.equal(led.status, 201);
+
+    const pubSup = await req('GET', '/api/support/info');
+    assert.equal(pubSup.status, 200);
+    assert.equal(pubSup.data.donation.verified, true);
+    assert.equal(pubSup.data.totalsByCurrency.UZS.income, 150000);
+  });
+
+  it('imports MONDO OBOGraphs JSON, tracks obsolete/replaced_by/edges, blocks duplicate SHA-256, and never auto-publishes diseases', async () => {
+    const mondoJson = JSON.stringify({
+      graphs: [
+        {
+          id: 'http://purl.obolibrary.org/obo/mondo/mondo-base.json',
+          meta: {
+            version: 'http://purl.obolibrary.org/obo/mondo/releases/2026-12-01/mondo-base.json',
+          },
+          nodes: [
+            {
+              id: 'http://purl.obolibrary.org/obo/MONDO_0005148',
+              lbl: 'type 2 diabetes mellitus',
+              type: 'CLASS',
+              meta: {
+                definition: { val: 'A metabolic disorder characterized by insulin resistance.' },
+                synonyms: [{ val: 'T2DM' }, { val: 'adult-onset diabetes' }],
+                xrefs: [{ val: 'ICD10CM:E11' }],
+              },
+            },
+            {
+              id: 'http://purl.obolibrary.org/obo/MONDO_0005015',
+              lbl: 'diabetes mellitus',
+              type: 'CLASS',
+            },
+            {
+              id: 'http://purl.obolibrary.org/obo/MONDO_0000099',
+              lbl: 'obsolete diabetes term',
+              type: 'CLASS',
+              meta: {
+                deprecated: true,
+                basicPropertyValues: [
+                  { pred: 'http://purl.obolibrary.org/obo/IAO_0100001', val: 'http://purl.obolibrary.org/obo/MONDO_0005148' },
+                ],
+              },
+            },
+          ],
+          edges: [
+            {
+              sub: 'http://purl.obolibrary.org/obo/MONDO_0005148',
+              pred: 'is_a',
+              obj: 'http://purl.obolibrary.org/obo/MONDO_0005015',
+            },
+          ],
+        },
+      ],
+    });
+
+    const form = new FormData();
+    form.append('file', new Blob([mondoJson], { type: 'application/json' }), 'mondo-base.json');
+    form.append('ontology_source', 'MONDO');
+    const first = await req('POST', '/api/admin/ontologies/mondo/import', { token: adminToken, form });
+    assert.equal(first.status, 201);
+    assert.equal(first.data.version.terms_count, 3);
+    assert.equal(first.data.version.obsolete_count, 1);
+    assert.equal(first.data.version.edges_count, 1);
+
+    // Duplicate SHA-256 import must be blocked with 409
+    const formDup = new FormData();
+    formDup.append('file', new Blob([mondoJson], { type: 'application/json' }), 'mondo-base.json');
+    const dup = await req('POST', '/api/admin/ontologies/mondo/import', { token: adminToken, form: formDup });
+    assert.equal(dup.status, 409);
+    assert.equal(dup.data.skippedDuplicate, true);
+
+    // Browse terms + obsolete replaced_by + hierarchy edge
+    const terms = await req('GET', '/api/ontologies/terms?q=MONDO:0000099');
+    assert.equal(terms.status, 200);
+    assert.equal(terms.data.items[0].is_obsolete, true);
+    assert.equal(terms.data.items[0].replaced_by_id, 'MONDO:0005148');
+
+    const parentTerms = await req('GET', '/api/ontologies/terms?q=MONDO:0005148');
+    assert.equal(parentTerms.data.items[0].parents.length, 1);
+    assert.equal(parentTerms.data.items[0].parents[0].object_id, 'MONDO:0005015');
+
+    // Import logs endpoint returns entry for this ontology version
+    const logs = await req('GET', `/api/admin/imports/${first.data.version.id}/logs`, { token: adminToken });
+    assert.equal(logs.status, 200);
+    assert.ok(logs.data.items.length >= 1);
+
+    // Never auto-inserts unreviewed MONDO terms as published diseases
+    const diseases = await req('GET', '/api/diseases?q=obsolete%20diabetes%20term');
+    assert.equal(diseases.data.items.length, 0);
+  });
+
+  it('imports mondo_nodes.tsv, mondo_edges.tsv, and .tsv disease staging files', async () => {
+    const nodesTsv = [
+      'id\tname\tcategory\tsynonym\txref',
+      'MONDO:0004979\tasthma\tbiolink:Disease\tbronchial asthma\tICD10CM:J45',
+      'MONDO:0000010\tairway disorder\tbiolink:Disease\t\t',
+    ].join('\n');
+    const fn = new FormData();
+    fn.append('file', new Blob([nodesTsv], { type: 'text/tab-separated-values' }), 'mondo_nodes.tsv');
+    const rNodes = await req('POST', '/api/admin/ontologies/mondo/import', { token: adminToken, form: fn });
+    assert.equal(rNodes.status, 201);
+    assert.equal(rNodes.data.version.terms_count, 2);
+
+    const edgesTsv = [
+      'subject\tpredicate\tobject',
+      'MONDO:0004979\tbiolink:subclass_of\tMONDO:0000010',
+    ].join('\n');
+    const fe = new FormData();
+    fe.append('file', new Blob([edgesTsv], { type: 'text/tab-separated-values' }), 'mondo_edges.tsv');
+    const rEdges = await req('POST', '/api/admin/ontologies/mondo/import', { token: adminToken, form: fe });
+    assert.equal(rEdges.status, 201);
+    assert.equal(rEdges.data.version.edges_count, 1);
+
+    // TSV disease staging import
+    const disTsv = 'official_name\ticd10_code\tcategory_id\nImported Celiac Disease\tK90.0\tgastrointestinal\n';
+    const fd = new FormData();
+    fd.append('file', new Blob([disTsv], { type: 'text/tab-separated-values' }), 'celiac.tsv');
+    const staged = await req('POST', '/api/admin/imports/upload', { token: adminToken, form: fd });
+    assert.equal(staged.status, 201);
+    assert.equal(staged.data.job.file_format, 'tsv');
+    assert.equal(staged.data.job.total_records, 1);
+  });
+
+  it('streams Synthea-compatible CSV and JSONL clinical datasets with chunked transactions', async () => {
+    const ds = await req('POST', '/api/admin/clinical/datasets', {
+      token: adminToken,
+      body: {
+        name: 'Stream Synthea Cohort',
+        data_origin_type: 'synthetic',
+        source_name: 'Synthea Local CSV',
+        license: 'Apache-2.0',
+        deidentification_status: 'synthetic_generated',
+      },
+    });
+    assert.equal(ds.status, 201);
+
+    const syntheaCsv = [
+      'Id,BIRTHDATE,GENDER,STATE,CODE,DESCRIPTION,VALUE,UNITS',
+      'syn-100,1982-04-12,F,Tashkent,4548-4,HbA1c,6.8,%',
+      'syn-101,1970-11-03,M,Samarkand,8480-6,Systolic BP,138,mmHg',
+    ].join('\n');
+    const fCsv = new FormData();
+    fCsv.append('file', new Blob([syntheaCsv], { type: 'text/csv' }), 'synthea.csv');
+    const impCsv = await req('POST', `/api/admin/clinical/datasets/${ds.data.item.id}/stream-import`, {
+      token: adminToken,
+      form: fCsv,
+    });
+    assert.equal(impCsv.status, 200);
+    assert.equal(impCsv.data.imported_or_updated_patients, 2);
+    assert.equal(impCsv.data.imported_observations, 2);
+
+    const jsonl = [
+      JSON.stringify({ patient_id: 'syn-102', birth_year: 1991, sex: 'F', biomarker: 'Fasting Glucose', value: 5.2, unit: 'mmol/L' }),
+    ].join('\n');
+    const fJsonl = new FormData();
+    fJsonl.append('file', new Blob([jsonl], { type: 'application/x-ndjson' }), 'batch.jsonl');
+    const impJsonl = await req('POST', `/api/admin/clinical/datasets/${ds.data.item.id}/stream-import`, {
+      token: adminToken,
+      form: fJsonl,
+    });
+    assert.equal(impJsonl.status, 200);
+    assert.equal(impJsonl.data.imported_or_updated_patients, 1);
+  });
+
+  it('exposes all 11 open scientific adapters, Migration v3 columns, sameOriginGuard (403), and rate limiting (429)', async () => {
+    const reg = await req('GET', '/api/adapters/registry');
+    assert.equal(reg.status, 200);
+    assert.equal(reg.data.items.length, 11);
+
+    // Check Migration v3 columns exist on biological_entities and import_jobs
+    const bioCols = (db.prepare('PRAGMA table_info(biological_entities)').all() as Array<{ name: string }>).map((c) => c.name);
+    assert.ok(bioCols.includes('synonyms_json'));
+    assert.ok(bioCols.includes('biological_function'));
+    assert.ok(bioCols.includes('evidence_level'));
+    assert.ok(bioCols.includes('version'));
+    const jobCols = (db.prepare('PRAGMA table_info(import_jobs)').all() as Array<{ name: string }>).map((c) => c.name);
+    assert.ok(jobCols.includes('file_sha256'));
+    assert.ok(jobCols.includes('source_version'));
+
+    // Cross-origin state-changing request rejected by sameOriginGuard
+    const crossOrigin = await fetch(`${baseUrl}/api/research/analyze`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://evil-attacker.example',
+      },
+      body: JSON.stringify({ query: 'diabetes' }),
+    });
+    assert.equal(crossOrigin.status, 403);
+
+    // Rate limiter returns 429 after threshold
+    const { createRateLimiter } = await import('../server/security.ts');
+    const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 2 });
+    const appLim = express();
+    appLim.get('/limited', limiter, (_req, res) => res.json({ ok: true }));
+    const limSrv = appLim.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => limSrv.once('listening', resolve));
+    const limPort = (limSrv.address() as { port: number }).port;
+    try {
+      const r1 = await fetch(`http://127.0.0.1:${limPort}/limited`);
+      const r2 = await fetch(`http://127.0.0.1:${limPort}/limited`);
+      const r3 = await fetch(`http://127.0.0.1:${limPort}/limited`);
+      assert.equal(r1.status, 200);
+      assert.equal(r2.status, 200);
+      assert.equal(r3.status, 429);
+    } finally {
+      limSrv.close();
+    }
+  });
 });

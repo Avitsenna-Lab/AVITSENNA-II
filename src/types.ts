@@ -3,10 +3,13 @@ export type RouteId =
   | 'diseases'
   | 'biological-search'
   | 'simulation'
+  | 'clinical-data'
+  | 'research'
   | 'analysis'
   | 'human-twin'
   | 'education'
-  | 'data';
+  | 'data'
+  | 'support';
 
 export type Locale = 'uz' | 'en';
 

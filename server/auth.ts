@@ -2,9 +2,9 @@ import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  Permission,
+  type Permission,
   SESSION_TTL_MS,
-  UserRole,
+  type UserRole,
   hasPermission,
 } from './config.ts';
 

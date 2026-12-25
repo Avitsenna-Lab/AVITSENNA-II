@@ -9,10 +9,10 @@ import {
   ENV_ADMIN_PASSCODE,
   MAX_UPLOAD_BYTES,
   ROLE_PERMISSIONS,
-  UserRole,
+  type UserRole,
 } from './config.ts';
 import {
-  AuthedRequest,
+  type AuthedRequest,
   createSession,
   hashPassword,
   makeAuthMiddleware,
@@ -41,6 +41,9 @@ import {
   stageImportJob,
 } from './importers/engine.ts';
 import { OPEN_SOURCE_ADAPTERS, searchEuropePmc } from './importers/adapters.ts';
+import { registerPhase2Routes } from './api_phase2.ts';
+import { registerPhase3Routes } from './api_phase3.ts';
+import { createRateLimiter, sameOriginGuard } from './security.ts';
 
 function formatDiseaseRow(row: Record<string, unknown>) {
   return {
@@ -77,13 +80,21 @@ function csvCell(val: unknown): string {
 export function createApiRouter(db: DatabaseSync) {
   const router = express.Router();
   const requireAuth = makeAuthMiddleware(db);
+  const authLimiter = createRateLimiter({
+    windowMs: 15 * 60_000,
+    maxRequests: 30,
+    message: 'Too many authentication attempts. Please wait a few minutes.',
+  });
+
+  // Defense-in-depth CSRF / cross-origin guard for state-changing requests
+  router.use(sameOriginGuard);
 
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
     fileFilter: (_req, file, cb) => {
       if (!detectFormat(file.originalname)) {
-        cb(new Error('Unsupported file format. Allowed: JSON, CSV, XLSX, XML, PDF, ZIP.'));
+        cb(new Error('Unsupported file format. Allowed: JSON, CSV, TSV, XLSX, XML, OBO, PDF, ZIP.'));
         return;
       }
       cb(null, true);
@@ -106,7 +117,7 @@ export function createApiRouter(db: DatabaseSync) {
     });
   });
 
-  router.post('/auth/bootstrap', (req, res) => {
+  router.post('/auth/bootstrap', authLimiter, (req, res) => {
     const parsed = bootstrapAdminSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
@@ -161,7 +172,7 @@ export function createApiRouter(db: DatabaseSync) {
     }
   });
 
-  router.post('/auth/login', (req, res) => {
+  router.post('/auth/login', authLimiter, (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid credentials payload' });
@@ -1635,6 +1646,9 @@ export function createApiRouter(db: DatabaseSync) {
     }
     res.download(resolved, filename);
   });
+
+  registerPhase2Routes(router, db, requireAuth);
+  registerPhase3Routes(router, db, requireAuth);
 
   // Error handler for Multer upload limits
   router.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

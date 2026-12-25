@@ -245,7 +245,10 @@ export function DiseasesView({
   const displayDefinition = disease
     ? (locale === 'uz' && disease.definition_uz ? disease.definition_uz : disease.definition)
     : null;
-  const missingLabel = locale === 'uz' ? "Ma'lumot kiritilmagan" : 'Not documented';
+  const missingLabel =
+    locale === 'uz'
+      ? 'Hozircha yetarli ilmiy ma’lumot mavjud emas'
+      : 'Insufficient scientific evidence available yet';
 
   const badgeClass =
     disease?.badge_variant === 'pathology'

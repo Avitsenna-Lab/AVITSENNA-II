@@ -6,6 +6,7 @@ import { PORT } from './server/config.ts';
 import { getDb } from './server/db.ts';
 import { seedInitialKnowledgeBase } from './server/seed.ts';
 import { createApiRouter } from './server/api.ts';
+import { applySecurityHeaders } from './server/security.ts';
 
 async function startServer() {
   const db = getDb();
@@ -16,11 +17,7 @@ async function startServer() {
   app.set('trust proxy', 1);
 
   // Baseline security headers (omitting X-Frame-Options so preview iframe works)
-  app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    next();
-  });
+  app.use(applySecurityHeaders);
 
   app.use(express.json({ limit: '5mb' }));
   app.use(express.urlencoded({ extended: false, limit: '2mb' }));

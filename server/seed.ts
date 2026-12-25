@@ -39,7 +39,10 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
   const existingCount = db
     .prepare('SELECT COUNT(*) as c FROM diseases')
     .get() as { c: number };
-  if (existingCount.c > 0) return;
+  if (existingCount.c > 0) {
+    seedPhase1ExtensionData(db);
+    return;
+  }
 
   db.exec('BEGIN TRANSACTION;');
   try {
@@ -585,4 +588,266 @@ export function seedInitialKnowledgeBase(db: DatabaseSync) {
     db.exec('ROLLBACK;');
     throw err;
   }
+
+  seedPhase1ExtensionData(db);
 }
+
+export function seedPhase1ExtensionData(db: DatabaseSync) {
+  const now = new Date().toISOString();
+
+  // 1) 2D Anatomy Assets (provenance records for existing locally generated biomedical illustrations)
+  const assetStmt = db.prepare(
+    `INSERT OR IGNORE INTO anatomy_assets (
+      id, entity_id, disease_id, title, title_uz, asset_kind, view_side, change_role,
+      image_url, source_name, author_org, license, attribution_url,
+      scientific_note_uz, scientific_note_en, is_uploaded, created_by, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'system-seed', ?, ?)`
+  );
+
+  const anatomySeeds = [
+    {
+      id: 'anat-full-normal',
+      entity_id: null,
+      disease_id: null,
+      title: 'Human Full-Body 2D Reference Atlas (Normal)',
+      title_uz: "Inson tanasining 2D referens atlasi (Sog'lom)",
+      asset_kind: 'full_body',
+      view_side: 'front',
+      change_role: 'reference',
+      image_url: '/src/assets/images/anatomy_full_body_1798095496159.jpg',
+      source_name: 'AVITSENNA II Internal Scientific Illustration',
+      author_org: 'AVITSENNA II Project (Local Generated Asset)',
+      license: 'Open Project Asset (CC BY 4.0 compatible)',
+      note_uz: "Sog'lom inson organizmining umumiy 2D topografik referens tasviri. Klinik tashxis uchun emas, biologik o'rganish uchun.",
+      note_en: 'General 2D topographical reference illustration of normal human anatomy.',
+    },
+    {
+      id: 'anat-full-pathology',
+      entity_id: null,
+      disease_id: 'diabetes',
+      title: 'Human Full-Body 2D Systemic Impact (Pathology Comparison)',
+      title_uz: "Inson tanasida tizimli patologik ta'sir (Taqqoslash)",
+      asset_kind: 'comparison_pathology',
+      view_side: 'pathology',
+      change_role: 'secondary',
+      image_url: '/src/assets/images/anatomy_full_body_pathology_1798095495044.jpg',
+      source_name: 'AVITSENNA II Internal Scientific Illustration',
+      author_org: 'AVITSENNA II Project (Local Generated Asset)',
+      license: 'Open Project Asset (CC BY 4.0 compatible)',
+      note_uz: "Birlamchi va ikkilamchi a'zo ta'sirlarini sog'lom model bilan vizual taqqoslash uchun 2D sxema.",
+      note_en: '2D visual comparison overlay illustrating primary and secondary systemic involvement.',
+    },
+    {
+      id: 'anat-pancreas-callout',
+      entity_id: 'org-pancreas',
+      disease_id: 'diabetes',
+      title: 'Pancreas Macro 2D Reference',
+      title_uz: "Me'da osti bezi (Pankreas) 2D tasviri",
+      asset_kind: 'organ',
+      view_side: 'front',
+      change_role: 'primary',
+      image_url: '/src/assets/images/pancreas_callout_1798095496965.jpg',
+      source_name: 'AVITSENNA II Internal Scientific Illustration',
+      author_org: 'AVITSENNA II Project (Local Generated Asset)',
+      license: 'Open Project Asset (CC BY 4.0 compatible)',
+      note_uz: "Endokrin (Langergans orolchalari) va ekzokrin tuzilishiga ega birlamchi metabolik organ.",
+      note_en: 'Primary metabolic organ housing endocrine islets of Langerhans and exocrine acini.',
+    },
+    {
+      id: 'anat-cellular-insulin',
+      entity_id: 'cell-beta',
+      disease_id: 'diabetes',
+      title: 'Beta-Cell & Insulin Receptor Signaling (2D Illustration)',
+      title_uz: "Beta-hujayra va insulin retseptori signali (2D)",
+      asset_kind: 'cell',
+      view_side: 'healthy',
+      change_role: 'primary',
+      image_url: '/src/assets/images/cellular_insulin_1798095497939.jpg',
+      source_name: 'AVITSENNA II Internal Scientific Illustration',
+      author_org: 'AVITSENNA II Project (Local Generated Asset)',
+      license: 'Open Project Asset (CC BY 4.0 compatible)',
+      note_uz: "Hujayra darajasidagi insulin sekretsiyasi va INSR/GLUT4 signal yo'li sxemasi.",
+      note_en: 'Cellular-scale diagram illustrating insulin secretion and receptor-mediated uptake.',
+    },
+    {
+      id: 'anat-molecular-dna',
+      entity_id: 'gene-tcf7l2',
+      disease_id: 'diabetes',
+      title: 'DNA & Molecular Mechanism 2D Illustration',
+      title_uz: "DNK va molekulyar mexanizmlar (2D)",
+      asset_kind: 'tissue',
+      view_side: 'front',
+      change_role: 'reference',
+      image_url: '/src/assets/images/molecular_dna_1798095498244.jpg',
+      source_name: 'AVITSENNA II Internal Scientific Illustration',
+      author_org: 'AVITSENNA II Project (Local Generated Asset)',
+      license: 'Open Project Asset (CC BY 4.0 compatible)',
+      note_uz: "Genetik xavf lokuslari va molekulyar transkripsiya mexanizmlarini tushuntiruvchi sxema.",
+      note_en: 'Illustrative diagram representing genetic loci and molecular transcription pathways.',
+    },
+  ];
+
+  for (const a of anatomySeeds) {
+    assetStmt.run(
+      a.id, a.entity_id, a.disease_id, a.title, a.title_uz,
+      a.asset_kind, a.view_side, a.change_role, a.image_url,
+      a.source_name, a.author_org, a.license, null,
+      a.note_uz, a.note_en, now, now
+    );
+  }
+
+  // 2) Honest Clinical Dataset Catalog (0 imported records until legitimate datasets are uploaded!)
+  const dsStmt = db.prepare(
+    `INSERT OR IGNORE INTO clinical_datasets (
+      id, slug, name, data_origin_type, source_name, source_url, license, terms_summary,
+      dataset_version, access_status, deidentification_status, estimated_available_records,
+      imported_record_count, imported_observation_count, notes_uz, notes_en, created_by, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 'system-seed', ?, ?)`
+  );
+
+  const clinicalCatalog = [
+    {
+      id: 'ds-synthea',
+      slug: 'synthea',
+      name: 'Synthea Synthetic Patient Population',
+      origin: 'synthetic',
+      source: 'MITRE Corporation / Synthea',
+      url: 'https://synthetichealth.github.io/synthea/',
+      license: 'Apache 2.0',
+      terms: 'Ochiq sintetik bemor generatori. Haqiqiy bemorlar mavjud emas — hech qachon real klinik ma’lumot sifatida ko‘rsatilmaydi.',
+      version: 'v3.x (generator)',
+      access: 'open_synthetic_generator',
+      deid: 'Fully synthetic (no real individuals)',
+      est: 1000000,
+      noteUz: "CSV/FHIR formatida millionlab sintetik bemor yozuvlarini generatsiya qilib, tizim yuklamasi va algoritmlarni sinash uchun mos.",
+      noteEn: 'Open-source synthetic EHR generator useful for stress testing pipelines without patient privacy risk.',
+    },
+    {
+      id: 'ds-mimic-iv',
+      slug: 'mimic-iv',
+      name: 'MIMIC-IV Clinical Database',
+      origin: 'real_deidentified',
+      source: 'MIT Laboratory for Computational Physiology / PhysioNet',
+      url: 'https://physionet.org/content/mimiciv/',
+      license: 'PhysioNet Credentialed Health Data License 1.5.0',
+      terms: 'Ro‘yxatdan o‘tish, CITI etika kursi va DUA shartnomasi talab etiladi. Qayta tarqatish taqiqlanadi.',
+      version: 'v3.1 (2024)',
+      access: 'credentialed_physionet',
+      deid: 'HIPAA Safe Harbor de-identified',
+      est: 364627,
+      noteUz: "Haqiqiy de-identifikatsiyalangan kasalxona ma’lumotlari. Litsenziya tufayli avtomatik yuklanmaydi — faqat ruxsatnoma olgan foydalanuvchi lokal import qilishi mumkin.",
+      noteEn: 'Credentialed real de-identified EHR database; requires PhysioNet DUA and must not be redistributed.',
+    },
+    {
+      id: 'ds-mimic-iv-ed',
+      slug: 'mimic-iv-ed',
+      name: 'MIMIC-IV-ED Emergency Department',
+      origin: 'real_deidentified',
+      source: 'PhysioNet / MIT LCP',
+      url: 'https://physionet.org/content/mimic-iv-ed/',
+      license: 'PhysioNet Credentialed Health Data License 1.5.0',
+      terms: 'PhysioNet DUA talab etiladi. Qayta identifikatsiya urinishlari taqiqlanadi.',
+      version: 'v2.2',
+      access: 'credentialed_physionet',
+      deid: 'HIPAA Safe Harbor de-identified',
+      est: 425087,
+      noteUz: "Tez yordam bo‘limi kuzatuvlari, triaj va asosiy belgilar. Faqat rasmiy ruxsatnoma asosida import qilinadi.",
+      noteEn: 'Emergency department stays and triage observations; credentialed access required.',
+    },
+    {
+      id: 'ds-eicu-crd',
+      slug: 'eicu-crd',
+      name: 'eICU Collaborative Research Database',
+      origin: 'real_deidentified',
+      source: 'Philips / MIT LCP / PhysioNet',
+      url: 'https://physionet.org/content/eicu-crd/',
+      license: 'PhysioNet Credentialed Health Data License 1.5.0',
+      terms: 'PhysioNet credentialed kirish va CITI sertifikati talab etiladi.',
+      version: 'v2.0',
+      access: 'credentialed_physionet',
+      deid: 'De-identified multi-center ICU records',
+      est: 200859,
+      noteUz: "Ko‘p markazli reanimatsiya bo‘limlari bo‘yicha de-identifikatsiyalangan klinik yozuvlar.",
+      noteEn: 'Multi-center ICU de-identified cohort; requires PhysioNet credentialing.',
+    },
+    {
+      id: 'ds-physionet-open',
+      slug: 'physionet-open-demo',
+      name: 'PhysioNet Open-Access Demo / Biomarker Subsets',
+      origin: 'biomarker_lab',
+      source: 'PhysioNet',
+      url: 'https://physionet.org/about/database/',
+      license: 'ODC-By / CC BY 4.0 (varies per subset)',
+      terms: 'Har bir alohida dataset litsenziyasini tekshiring va manba muallifini ko‘rsating.',
+      version: 'Ongoing',
+      access: 'open_access_subset',
+      deid: 'De-identified open-access samples',
+      est: 10000,
+      noteUz: "Ochiq kirish huquqiga ega kichikroq namunaviy va fiziologik signal to‘plamlari.",
+      noteEn: 'Openly accessible sample EHR and physiological waveform subsets.',
+    },
+  ];
+
+  for (const ds of clinicalCatalog) {
+    dsStmt.run(
+      ds.id, ds.slug, ds.name, ds.origin, ds.source, ds.url, ds.license, ds.terms,
+      ds.version, ds.access, ds.deid, ds.est, ds.noteUz, ds.noteEn, now, now
+    );
+  }
+
+  // 3) Simulation Scale-Chain Models
+  const simStmt = db.prepare(
+    `INSERT OR IGNORE INTO simulation_models (
+      id, slug, name_uz, name_en, scale_chain, disease_id, evidence_status,
+      scientific_basis_uz, scientific_basis_en, limitations_uz, limitations_en,
+      parameters_json, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+
+  simStmt.run(
+    'sim-glucose-insulin',
+    'glucose-insulin-homeostasis',
+    'Glyukoza–Insulin Gomeostaz Modeli',
+    'Glucose–Insulin Homeostasis Model',
+    JSON.stringify(['Molekula (INS / GLUT4)', 'Hujayra (Beta-hujayra)', "To'qima (Langergans orolchalari)", "Organ (Pankreas / Jigar)", 'Organ tizimi (Endokrin)', 'Butun organizm (Glikemiya)']),
+    'diabetes',
+    'educational_model',
+    "Minimal model konsepsiyasi va klinik metabolik fiziologiya qonuniyatlariga asoslangan o'quv-tadqiqot simulyatsiyasi.",
+    'Educational compartmental dynamics informed by established glycemic physiology.',
+    "Bu simulyatsiya individual klinik davolash yoki dori dozasini tanlash uchun mo‘ljallanmagan; tasdiqlangan klinik sinov natijasi emas.",
+    'Not calibrated to an individual patient and not a substitute for clinical care or validated clinical trial evidence.',
+    JSON.stringify(['Uglevod miqdori (g)', 'Insulin sezuvchanligi (%)', 'Jismoniy faollik (min)', 'Terapiya koeffitsienti']),
+    now,
+    now
+  );
+
+  simStmt.run(
+    'sim-raas-bp',
+    'raas-blood-pressure',
+    'RAAS va Qon Bosimi Modeli (Rejalashtirilgan)',
+    'RAAS & Blood Pressure Model (Scaffold)',
+    JSON.stringify(['Molekula (Renin / Angiotensin II)', 'Hujayra (Endoteliy / Jukstaglomerulyar)', "To'qima (Tomir devori)", 'Organ (Buyrak / Yurak)', 'Organ tizimi (Yurak-qon tomir)', 'Butun organizm (Arterial bosim)']),
+    'hypertension',
+    'experimental',
+    "Buyrak–yurak–tomir o'qi bo'yicha eksperimental konseptual bog'lanish xaritasi.",
+    'Conceptual scaffold connecting renal-vascular signaling to systemic blood pressure.',
+    "Hozircha yetarli ilmiy ma’lumot va kalibrlangan tenglamalar to‘plami yuklanmagan.",
+    'Calibrated differential equations are not yet loaded; conceptual only.',
+    JSON.stringify(['Natriy iste’moli', 'Renin faolligi', 'Tomir qarshiligi']),
+    now,
+    now
+  );
+
+  // 4) Default honest Open-Source / Tirikchilik.uz settings (empty URL until admin configures verified link)
+  const setStmt = db.prepare(
+    `INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES (?, ?, 'system-seed', ?)`
+  );
+  setStmt.run('donation_url', '', now);
+  setStmt.run('donation_verified', 'false', now);
+  setStmt.run(
+    'donation_note_uz',
+    "AVITSENNA II mustaqil va ochiq bilimlar platformasidir. Barcha asosiy imkoniyatlar bepul. Ixtiyoriy yordam serverlar, ochiq datasetlar va ilmiy tarjimani rivojlantirishga sarflanadi.",
+    now
+  );
+}
+
